@@ -290,13 +290,13 @@ export function StatusBoard({ compact = false }: { compact?: boolean }) {
           )}
         </section>
 
-        <section aria-label="Morse signal" className="compact-morse panel">
-          <span className="compact-panel-label">MORSE-S1</span>
+        <section aria-label="Signal indicator" className="compact-morse panel">
           <RedIndicator
             gameState={board?.gameState ?? "READY"}
             morseWarning={board?.morseWarning ?? false}
             signalAvailable={board?.signalAvailable ?? false}
             textFallbackAvailable={board?.morseTextFallbackAvailable ?? false}
+            showPendingMessage={false}
           />
           {board?.morseControlWarning && (
             <p className="morse-control-warning" role="status">

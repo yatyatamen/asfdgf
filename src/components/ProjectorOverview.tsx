@@ -22,10 +22,24 @@ type ProjectorState = {
 };
 
 const locations = [
-  { name: "R&D", location: "Second Floor Large Room" },
-  { name: "CYBER", location: "Second Floor Large Room" },
-  { name: "SECURITY", location: "Welcome Centre" },
-  { name: "INFRASTRUCTURE", location: "Room 215" },
+  {
+    name: "R&D BASE",
+    description: "RESEARCH AND H-001 INVESTIGATION",
+    location: "B07",
+  },
+  {
+    name: "CYBER BASE",
+    description: "GRINCH AND DIGITAL INVESTIGATION",
+    location: "SECOND FLOOR LARGE ROOM",
+  },
+  {
+    name: "SECURITY BASE",
+    location: "WELCOME CENTRE — FIRST FLOOR",
+  },
+  {
+    name: "INFRASTRUCTURE BASE",
+    location: "BRIDGE AREA — SECOND FLOOR",
+  },
 ];
 
 const readings = [
@@ -168,6 +182,9 @@ export function ProjectorOverview() {
             <div className="projector-department" key={item.name}>
               <span className="projector-dept-index">0{index + 1}</span>
               <strong>{item.name}</strong>
+              {item.description && (
+                <span className="projector-department-description">{item.description}</span>
+              )}
               <span>{item.location}</span>
             </div>
           ))}

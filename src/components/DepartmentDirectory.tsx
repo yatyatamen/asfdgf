@@ -1,23 +1,25 @@
   const departments = [
     {
-      name: "R&D",
+      name: "R&D Base",
       code: "R&D",
-      location: "Second Floor Large Room",
+      description: "Research and H-001 investigation",
+      location: "B07",
     },
     {
-      name: "Cyber",
+      name: "Cyber Base",
       code: "CYBER",
+      description: "GRINCH and digital investigation",
       location: "Second Floor Large Room",
     },
     {
-      name: "Security",
+      name: "Security Base",
       code: "WC",
-      location: "Welcome Centre · First Floor",
+      location: "Welcome Centre — First Floor",
     },
     {
-      name: "Infrastructure",
+      name: "Infrastructure Base",
       code: "INFRA",
-      location: "Room 215",
+      location: "Bridge Area — Second Floor",
     },
   ];
 
@@ -31,6 +33,9 @@
               <article className="compact-department" key={department.name}>
                 <span className="mono">{department.code}</span>
                 <strong>{department.name}</strong>
+                {department.description && (
+                  <span className="compact-department-description">{department.description}</span>
+                )}
                 <span>{department.location}</span>
               </article>
             ))}
@@ -57,6 +62,9 @@
                 <span className="mono">{department.code}</span>
               </div>
               <h2>{department.name}</h2>
+              {department.description && (
+                <p className="department-description">{department.description}</p>
+              )}
               <p className="department-location">{department.location}</p>
             </article>
           ))}

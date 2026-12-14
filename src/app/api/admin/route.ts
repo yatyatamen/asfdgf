@@ -218,7 +218,19 @@ export async function POST(request: Request) {
     if (body.action === "start_game" || restartingCompletedGame) {
       const preparationError = await prepareCanonicalEventSchedule(admin);
       if (preparationError) {
-        return errorResponse("The built-in bilingual event schedule could not be prepared.", 503);
+        console.error("Canonical event schedule preparation failed.", {
+          code: preparationError.code,
+          message: preparationError.message,
+          details: preparationError.details,
+          hint: preparationError.hint,
+        });
+        const diagnostic = [preparationError.code, preparationError.message]
+          .filter(Boolean)
+          .join(": ");
+        return errorResponse(
+          `The built-in bilingual event schedule could not be prepared. ${diagnostic}`,
+          503,
+        );
       }
 
       const { data: eventCopies, error: eventCopiesError } = await admin

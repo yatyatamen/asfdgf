@@ -40,11 +40,13 @@ export function RedIndicator({
   morseWarning,
   signalAvailable,
   textFallbackAvailable,
+  showPendingMessage = true,
 }: {
   gameState: GameState;
   morseWarning: boolean;
   signalAvailable: boolean;
   textFallbackAvailable: boolean;
+  showPendingMessage?: boolean;
 }) {
   const [lightOn, setLightOn] = useState(false);
   const released = signalAvailable;
@@ -83,8 +85,8 @@ export function RedIndicator({
   }, [canPlay, released]);
 
   return (
-    <div className="signal-display" aria-label="MORSE-S1 signal">
-      {morseWarning && !released && (
+    <div className="signal-display" aria-label="Signal indicator">
+      {showPendingMessage && morseWarning && !released && (
         <p className="panel-copy" role="status">MORSE-S1 signal pending.</p>
       )}
       <div className="signal-light-row">

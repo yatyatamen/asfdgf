@@ -1,6 +1,9 @@
 import "server-only";
 
-import type { EventCode } from "@/utils/game/event-schedule";
+import {
+  EVENT_TITLES_EN,
+  type EventCode,
+} from "@/utils/game/event-schedule";
 import {
   PUBLIC_EVENT_BY_ID,
   PUBLIC_LOCATION_LABELS,
@@ -23,27 +26,6 @@ export type PublicEventGuideEntry = {
   followUp: BilingualText;
 };
 
-const titleEn: Record<EventCode, string> = {
-  E01: "緊急部署",
-  E02: "聖誕停電事件",
-  E03: "檔案失蹤",
-  E04: "神秘訊號",
-  E05: "醫療警示",
-  E06: "第一個謊言",
-  E07: "網絡鎖定",
-  E08: "沉默證人",
-  E09: "聖誕錄音",
-  E10: "內部調查",
-  E11: "GRINCH 系統協定",
-  E12: "緊急封鎖（模擬）",
-  E13: "最後授權",
-  E14: "Ivan 的最後來信",
-  E15: "H-001 行動",
-  E16: "終端完整性警告",
-  E17: "最後存取時限",
-  E18: "Ending and Post-Game Reveal",
-};
-
 function locationLabels(ids: readonly PublicLocationId[]): string[] {
   return ids.map((id) => PUBLIC_LOCATION_LABELS[id]);
 }
@@ -54,23 +36,35 @@ export const PUBLIC_EVENT_GUIDE = Object.fromEntries(
       if (id === "E18") {
         const entry: PublicEventGuideEntry = {
           releaseMinute: null,
-          titleEn: titleEn.E18,
+          titleEn: EVENT_TITLES_EN.E18,
           titleZh: "遊戲結束及賽後揭示",
-          announcement: { en: "", zh: "" },
-          playerExperience: { en: "", zh: "" },
-          playerActions: { en: "", zh: "" },
+          announcement: {
+            en: "The operation is complete. The final reveal is now available.",
+            zh: "行動已經完成，賽後揭示現已公開。",
+          },
+          playerExperience: {
+            en: "The investigation has reached its conclusion.",
+            zh: "調查已經進入結局。",
+          },
+          playerActions: {
+            en: "Review the final findings and discuss the outcome with your team.",
+            zh: "請查看最終調查結果，並與隊員討論事件結局。",
+          },
           clueIds: [],
           departments: [],
           locations: [],
           statusImpact: { en: "", zh: "" },
-          followUp: { en: "", zh: "" },
+          followUp: {
+            en: "Thank you for taking part in Project Evergreen.",
+            zh: "感謝參與 Project Evergreen。",
+          },
         };
         return [id, entry];
       }
       const event = PUBLIC_EVENT_BY_ID[id];
       const entry: PublicEventGuideEntry = {
         releaseMinute: event.time,
-        titleEn: titleEn[id],
+        titleEn: EVENT_TITLES_EN[id],
         titleZh: event.publicTitle.zh,
         announcement: { en: event.publicDescription.zh, zh: event.publicDescription.zh },
         playerExperience: { en: event.publicDescription.zh, zh: event.publicDescription.zh },
