@@ -24,12 +24,12 @@ export async function GET() {
           .limit(30),
         runtime.admin
           .from("p12_terminal_log")
-          .select("action, result, action_source, occurred_at, details")
+          .select("action, result, action_source, occurred_at")
           .order("occurred_at", { ascending: false })
           .limit(50),
       ]);
     if (attemptsError || logsError) {
-      return errorResponse("P12 and sabotage activity could not be loaded.", 503);
+      return errorResponse("Final terminal activity could not be loaded.", 503);
     }
 
     return NextResponse.json({
@@ -37,23 +37,20 @@ export async function GET() {
         gameStatus: runtime.board.game_status,
         gameState: runtime.gameState,
         elapsedSeconds: runtime.elapsedSeconds,
-        p12Status: runtime.board.p12_status,
-        acceptedAt: runtime.board.p12_accepted_at,
-        actionSource: runtime.board.p12_action_source,
-        x1HoldUsed: runtime.board.x1_hold_used,
-        x1HoldAvailable: runtime.board.x1_hold_available,
-        holdExpiresAt: runtime.board.hold_expires_at,
+        endedBy: runtime.board.ended_by,
+        acceptedCodeType: runtime.board.accepted_code_type,
+        endedAt: runtime.board.ended_at,
         x2Choice: runtime.board.x2_choice,
-        x2FinalLockActive: runtime.board.x2_final_lock_active,
-        x2FinalLockAvailable: runtime.board.x2_final_lock_available,
-        lockUntil: runtime.board.lock_until,
-        sabotageChain: runtime.board.x_sabotage_chain,
+        starShieldActivated: runtime.board.star_shield_activated,
+        systemHoldEnabled: runtime.board.system_hold_enabled,
+        systemHoldUsed: runtime.board.system_hold_used,
+        p12HoldUntil: runtime.board.p12_hold_until,
       },
       attempts: attempts ?? [],
       logs: logs ?? [],
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
-    return errorResponse("P12 activity could not be loaded.", 503);
+    return errorResponse("Final terminal activity could not be loaded.", 503);
   }
 }
 
@@ -74,42 +71,36 @@ export async function POST(request: Request) {
 
   try {
     const runtime = await getGameRuntime();
-    if (body.action === "record_paper_p12") {
-      const { data, error } = await runtime.admin.rpc("guardian_submit_p12", {
-        p_succeeded: true,
+    if (body.action === "record_x2_choice") {
+      if (typeof body.choice !== "string" ||
+          !["STAY", "DEFECT", "NEUTRAL"].includes(body.choice)) {
+        return errorResponse("Choose STAY, DEFECT or NEUTRAL.");
+      }
+      const { data, error } = await runtime.admin.rpc("set_x2_choice_v2", {
+        p_choice: body.choice,
+        p_guardian_id: guardian.id,
+      });
+      if (error) return errorResponse(error.message || "X2 choice could not be recorded.", 409);
+      return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
+    }
+
+    if (body.action === "record_paper_p12" || body.action === "record_paper_x12") {
+      const codeType = body.action === "record_paper_p12" ? "P12" : "X12";
+      const { data, error } = await runtime.admin.rpc("submit_final_code_v2", {
+        p_code_type: codeType,
         p_action_source: "paper",
       });
-      if (error) return errorResponse("Paper P12 result could not be recorded.", 503);
+      if (error) return errorResponse("Paper result could not be recorded.", 503);
       if (!data?.accepted) {
-        return errorResponse(data?.error ?? "Paper P12 result was not accepted.", 409);
+        return errorResponse("No valid final authorization was accepted.", 409);
       }
       return NextResponse.json(
-        { ok: true, acceptedAt: data.acceptedAt },
+        { ok: true, endedBy: data.endedBy, acceptedCodeType: data.acceptedCodeType, endedAt: data.endedAt },
         { headers: { "Cache-Control": "no-store" } },
       );
     }
 
-    const action = body.action;
-    const validActions = [
-      "record_x2_choice",
-      "activate_x1_hold",
-      "activate_x2_final_lock",
-      "x2_override",
-    ];
-    if (typeof action !== "string" || !validActions.includes(action)) {
-      return errorResponse("Unknown final terminal action.", 404);
-    }
-    if (action === "record_x2_choice" && body.choice !== "LOYAL" && body.choice !== "OTHER") {
-      return errorResponse("Record the physical X2 choice.");
-    }
-
-    const { data, error } = await runtime.admin.rpc("guardian_control_final_terminal", {
-      p_action: action,
-      p_choice: action === "record_x2_choice" ? body.choice : null,
-      p_guardian_id: guardian.id,
-    });
-    if (error) return errorResponse(error.message || "Final terminal action failed.", 409);
-    return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
+    return errorResponse("Unknown final terminal action.", 404);
   } catch {
     return errorResponse("Final terminal action could not be processed.", 503);
   }

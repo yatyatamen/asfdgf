@@ -230,7 +230,7 @@ export async function POST(request: Request) {
   if (body.action === "submit_x2_decision") {
     if (
       role !== "X2" ||
-      !["CONTINUE", "STAY_NEUTRAL", "DEFECT"].includes(String(body.choice))
+      !["STAY", "NEUTRAL", "DEFECT"].includes(String(body.choice))
     ) {
       return errorResponse("Invalid X2 decision.", 403);
     }
@@ -312,6 +312,25 @@ export async function POST(request: Request) {
     });
     if (error) return errorResponse("X1 action could not be recorded.", 503);
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  if (body.action === "activate_system_hold") {
+    if (role !== "X1") {
+      return errorResponse("Invalid role for SYSTEM HOLD.", 403);
+    }
+    const { data, error } = await admin.rpc("activate_system_hold_secure", {
+      p_user_id: player.user.id,
+    });
+    if (error) {
+      return errorResponse("SYSTEM HOLD could not be processed.", 503);
+    }
+    if (!data?.accepted) {
+      return errorResponse("SYSTEM HOLD is not available.", 409);
+    }
+    return NextResponse.json(
+      { ok: true, holdUntil: data.holdUntil },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   }
 
   return errorResponse("Unknown restricted action.", 404);

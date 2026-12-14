@@ -11,17 +11,33 @@ import {
   FINAL_CODE_RELEASE_SECONDS,
   getGameRuntime,
 } from "@/utils/game/runtime";
+import { getPlayerAccount } from "@/utils/supabase/player";
 const MAX_ATTEMPTS_PER_WINDOW = 20;
+
+function safeCodeEquals(left: string, right: string) {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
+}
 
 async function getCodeAvailability() {
   const runtime = await getGameRuntime();
+  const gameEnded =
+    runtime.board.ended_by !== null ||
+    runtime.board.game_status === "ENDED" ||
+    runtime.gameState === "COMPLETED";
   return {
     open:
       runtime.board.game_started_at !== null &&
-      ["ACTIVE", "PAUSED", "COMPLETED"].includes(runtime.gameState) &&
+      runtime.gameState === "ACTIVE" &&
+      runtime.board.game_status === "ACTIVE" &&
+      !gameEnded &&
       runtime.elapsedSeconds >= FINAL_CODE_RELEASE_SECONDS &&
-      runtime.elapsedSeconds < 4500 &&
-      runtime.board.p12_status !== "SUCCESS",
+      runtime.elapsedSeconds < 4500,
+    gameEnded,
   };
 }
 
@@ -29,7 +45,6 @@ export async function GET() {
   try {
     const availability = await getCodeAvailability();
     return NextResponse.json(availability, {
-      status: availability.open ? 200 : 404,
       headers: { "Cache-Control": "no-store" },
     });
   } catch {
@@ -44,6 +59,14 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const player = await getPlayerAccount();
+  if (!player) {
+    return NextResponse.json(
+      { succeeded: false, message: "No matching authorization. Check the records and try again." },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   let submittedCode: unknown;
   try {
     const body = (await request.json()) as { code?: unknown };
@@ -56,7 +79,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid submission. / 提交資料無效。" }, { status: 400 });
   }
 
-  let availability: { open: boolean };
+  let availability: { open: boolean; gameEnded: boolean };
   try {
     availability = await getCodeAvailability();
   } catch {
@@ -70,15 +93,29 @@ export async function POST(request: Request) {
 
   if (!availability.open) {
     return NextResponse.json(
-      { open: false, error: "Final authorization is not available yet. / 最終核准尚未開放。" },
+      {
+        open: false,
+        gameEnded: availability.gameEnded,
+        reason: availability.gameEnded ? "GAME_ALREADY_ENDED" : "NOT_AVAILABLE",
+        message: "No matching authorization. Check the records and try again.",
+      },
       { status: 403 },
     );
   }
 
-  const expectedCode = process.env.FINAL_AUTHORIZATION_CODE;
-  if (!expectedCode) {
+  const p12ExpectedCode = process.env.P12_EXPECTED_CODE;
+  const x12ExpectedCode = process.env.X12_EXPECTED_CODE;
+  if (!p12ExpectedCode || !x12ExpectedCode) {
     return NextResponse.json(
-      { error: "Final Code has not been configured by the Guardian. / 最終核准尚未由 Guardian 設定。" },
+      { error: "Final authorization is temporarily unavailable." },
+      { status: 503 },
+    );
+  }
+  const normalizedP12 = normalizeFinalCode(p12ExpectedCode);
+  const normalizedX12 = normalizeFinalCode(x12ExpectedCode);
+  if (!normalizedP12 || !normalizedX12 || normalizedP12 === normalizedX12) {
+    return NextResponse.json(
+      { error: "Final authorization is temporarily unavailable." },
       { status: 503 },
     );
   }
@@ -98,7 +135,7 @@ export async function POST(request: Request) {
 
   if (rateError) {
     return NextResponse.json(
-      { error: "Submission could not be processed. Please try again. / 提交未能處理，請重試。" },
+      { error: "Final authorization is temporarily unavailable." },
       { status: 503 },
     );
   }
@@ -108,17 +145,32 @@ export async function POST(request: Request) {
       {
         succeeded: false,
         message:
-          "No matching authorization. Check the team's final record and try again. / 找不到相符的核准記錄。請核對隊伍的最終資料後再試。",
+          "No matching authorization. Check the records and try again.",
       },
       { status: 200 },
     );
   }
 
-  const succeeded =
-    normalizeFinalCode(submittedCode) === normalizeFinalCode(expectedCode);
+  const normalizedSubmittedCode = normalizeFinalCode(submittedCode);
+  let codeType: "P12" | "X12" | null = null;
+  if (safeCodeEquals(normalizedSubmittedCode, normalizedP12)) {
+    codeType = "P12";
+  } else if (safeCodeEquals(normalizedSubmittedCode, normalizedX12)) {
+    codeType = "X12";
+  }
+
+  if (!codeType) {
+    await admin.from("final_code_attempts").insert({ succeeded: false });
+    return NextResponse.json({
+      succeeded: false,
+      open: true,
+      message: "No matching authorization. Check the records and try again.",
+    });
+  }
+
   const { data: submission, error: submissionError } = await admin.rpc(
-    "guardian_submit_p12",
-    { p_succeeded: succeeded, p_action_source: "web" },
+    "submit_final_code_secure",
+    { p_code_type: codeType, p_user_id: player.user.id },
   );
 
   if (submissionError) {
@@ -130,18 +182,23 @@ export async function POST(request: Request) {
 
   const accepted = Boolean(submission?.accepted);
   if (!accepted) {
+    await admin.from("final_code_attempts").insert({ succeeded: false });
     return NextResponse.json({
       succeeded: false,
-      open: false,
-      message: submission?.error ?? submission?.message ?? "No matching authorization.",
+      open: submission?.error !== "GAME_ALREADY_ENDED",
+      gameEnded: submission?.error === "GAME_ALREADY_ENDED",
+      reason: submission?.error === "GAME_ALREADY_ENDED" ? "GAME_ALREADY_ENDED" : "NO_MATCH",
+      message: "No matching authorization. Check the records and try again.",
     });
   }
 
   const response = NextResponse.json({
     succeeded: accepted,
-    message: accepted
-      ? "GOOD TEAM WINS。P12 授權已接受，遊戲已立即結束。"
-      : "找不到相符的 P12 授權。",
+    ending: submission.endedBy,
+    message:
+      submission.endedBy === "STAR_SQUAD"
+        ? "AUTHORIZATION ACCEPTED"
+        : "EXECUTIVE AUTHORIZATION ACCEPTED",
   });
 
   if (accepted) {

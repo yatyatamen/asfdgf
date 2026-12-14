@@ -51,7 +51,7 @@ export async function POST(request: Request) {
 
   if (
     typeof body.clueCode !== "string" ||
-    !/^C(0[1-9]|[1-3][0-9]|4[0-7])$/.test(body.clueCode) ||
+    !/^C(0[1-9]|[1-3][0-9]|4[0-9]|5[0-2])$/.test(body.clueCode) ||
     body.clueCode === "C31" ||
     typeof body.note !== "string" ||
     body.note.trim().length < 1 ||

@@ -11,11 +11,14 @@ import {
 export async function GET() {
   try {
     const runtime = await getGameRuntime();
-    const p12Succeeded = runtime.board.p12_status === "SUCCESS";
+    const gameEnded = runtime.board.ended_by !== null || runtime.gameState === "COMPLETED";
+    const starSquadWon = runtime.board.ended_by === "STAR_SQUAD";
+    const insidersWon = runtime.board.ended_by === "HTW_INSIDERS";
+    const noOneWon = runtime.board.ended_by === "NO_ONE";
 
     const released = PUBLIC_EVENT_CONFIG.filter((event) =>
       runtime.elapsedSeconds >= event.time * 60 &&
-      (!p12Succeeded || event.time <= 57),
+      (!gameEnded || event.time <= 57),
     );
     const latest = released.at(-1) ?? null;
 
@@ -33,6 +36,7 @@ export async function GET() {
           radiationIndex: safeStatus(runtime.board.radiation_index),
         },
         gameState: runtime.gameState,
+        gameStatus: runtime.board.game_status,
         gameStartedAt: runtime.board.game_started_at,
         operationStatus: {
           en: runtime.gameState === "READY" ? "NOT STARTED" : "PLAYING",
@@ -56,8 +60,12 @@ export async function GET() {
               ? GAME_DURATION_SECONDS
               : runtime.remainingSeconds,
         },
+        starShieldActivated: Boolean(runtime.board.star_shield_activated),
+        investigationContinues:
+          Boolean(runtime.board.star_shield_activated) &&
+          !gameEnded,
         finalCodeOpen:
-          !p12Succeeded &&
+          !gameEnded &&
           runtime.elapsedSeconds >= FINAL_CODE_RELEASE_SECONDS &&
           runtime.elapsedSeconds < GAME_DURATION_SECONDS,
         morseWarning:
@@ -70,21 +78,31 @@ export async function GET() {
           runtime.elapsedSeconds >= MORSE_TEXT_FALLBACK_SECONDS,
         warningLightEnabled: false,
         warningLightTriggeredAt: null,
-        ending: p12Succeeded
+        ending: starSquadWon
           ? {
-              titleEn: "GOOD TEAM WINS",
-              titleZh: "GOOD TEAM WINS",
-              bodyEn: "The valid P12 authorization ended the game.",
-              bodyZh: "有效的 P12 授權已立即結束遊戲。",
+              titleEn: "AUTHORIZATION ACCEPTED",
+              titleZh: "H-001 RECOVERY COMPLETE",
+              result: "STAR SQUAD SUCCESS",
+              bodyEn: "STAR SQUAD SUCCESS",
+              bodyZh: "The original H-001 index has been authenticated. The independent recovery protocol is now authorized. HTW Executive Control has lost the ability to quietly replace the surviving record.",
             }
-          : runtime.elapsedSeconds >= GAME_DURATION_SECONDS
+          : insidersWon
             ? {
-                titleEn: "GAME ENDED",
-                titleZh: "遊戲結束",
-                bodyEn: "The 75-minute game ended.",
-                bodyZh: "75 分鐘遊戲已結束。",
+                titleEn: "EXECUTIVE AUTHORIZATION ACCEPTED",
+                titleZh: "H-001 RETAINED",
+                result: "HTW / INSIDERS WIN",
+                bodyEn: "HTW / INSIDERS WIN",
+                bodyZh: "The executive custody order has been accepted before the independent recovery authorization. HTW keeps control of the surviving H-001 index.",
               }
-            : null,
+            : noOneWon
+              ? {
+                  titleEn: "RECOVERY NOT COMPLETED",
+                  titleZh: "NO AUTHORIZATION ACCEPTED",
+                  result: "NO ONE WINS",
+                  bodyEn: "NO ONE WINS",
+                  bodyZh: "Neither side completed its authorization before the deadline. The future of the surviving records remains unresolved.",
+                }
+              : null,
       },
       { headers: { "Cache-Control": "no-store" } },
     );

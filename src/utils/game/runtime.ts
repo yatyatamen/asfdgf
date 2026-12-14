@@ -38,21 +38,19 @@ export async function getGameRuntime() {
     if (completionError) throw new Error("Game completion could not be recorded.");
   }
 
-  const { error: releaseError } = await admin.rpc("release_due_game_events");
-  if (releaseError) {
-    throw new Error("Scheduled game events could not be released.");
-  }
-  const { error: statusScheduleError } = await admin.rpc("apply_due_status_changes");
-  if (statusScheduleError) {
-    throw new Error("Scheduled game actions could not be processed.");
-  }
-  const { error: decisionDeadlineError } = await admin.rpc("process_x2_decision_deadline");
-  if (decisionDeadlineError) {
-    throw new Error("The X2 decision deadline could not be processed.");
-  }
-  const { error: c31ReleaseError } = await admin.rpc("process_e16_c31_release");
-  if (c31ReleaseError) {
-    throw new Error("The conditional E16 release could not be processed.");
+  if (initialBoard.game_state === "ACTIVE" && elapsedSeconds < GAME_DURATION_SECONDS) {
+    const { error: releaseError } = await admin.rpc("release_due_game_events");
+    if (releaseError) {
+      throw new Error("Scheduled game events could not be released.");
+    }
+    const { error: statusScheduleError } = await admin.rpc("apply_due_status_changes");
+    if (statusScheduleError) {
+      throw new Error("Scheduled game actions could not be processed.");
+    }
+    const { error: choiceDeadlineError } = await admin.rpc("process_x2_choice_deadline_v2");
+    if (choiceDeadlineError) {
+      throw new Error("The V2 X2 choice deadline could not be processed.");
+    }
   }
 
   const [{ data: board, error: boardError }, { data: currentElapsed, error: currentElapsedError }] =

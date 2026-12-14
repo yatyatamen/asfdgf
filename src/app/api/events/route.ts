@@ -10,8 +10,8 @@ export async function GET() {
       return NextResponse.json([], { headers: { "Cache-Control": "no-store" } });
     }
 
-    const p12Succeeded = runtime.board.p12_status === "SUCCESS";
-    if (p12Succeeded) {
+    const gameEnded = runtime.board.ended_by !== null || runtime.gameState === "COMPLETED";
+    if (gameEnded) {
       const { data: clueRows } = await runtime.admin
         .from("released_public_clue_ids")
         .select("clue_code");

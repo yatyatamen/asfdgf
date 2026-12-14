@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-type Availability = "checking" | "locked" | "open" | "unavailable";
+type Availability = "checking" | "locked" | "open" | "ended" | "unavailable";
 
 export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
   const [availability, setAvailability] = useState<Availability>("checking");
@@ -12,6 +12,7 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
   const [loading, setLoading] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  const [ending, setEnding] = useState<"STAR_SQUAD" | "HTW_INSIDERS" | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -19,7 +20,12 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
       try {
         const response = await fetch("/api/final-code", { cache: "no-store" });
         if (active) {
-          setAvailability(response.ok ? "open" : response.status === 404 ? "locked" : "unavailable");
+          if (!response.ok) {
+            setAvailability("unavailable");
+            return;
+          }
+          const result = (await response.json()) as { open?: boolean; gameEnded?: boolean };
+          setAvailability(result.open ? "open" : result.gameEnded ? "ended" : "locked");
         }
       } catch {
         if (active) setAvailability("unavailable");
@@ -48,13 +54,20 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
         succeeded?: boolean;
         message?: string;
         error?: string;
+        ending?: "STAR_SQUAD" | "HTW_INSIDERS";
+        open?: boolean;
+        gameEnded?: boolean;
       };
       if (result.succeeded) {
         setAuthorized(true);
+        setEnding(result.ending ?? "STAR_SQUAD");
         setSuccessDialogOpen(true);
         return;
       }
-      setMessage(result.message ?? result.error ?? "Submission could not be processed.");
+      if (result.gameEnded || result.open === false) {
+        setAvailability(result.gameEnded ? "ended" : "locked");
+      }
+      setMessage("No matching authorization. Check the records and try again.");
     } catch {
       setMessage("Submission could not be processed. Please try again.");
     } finally {
@@ -75,9 +88,15 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
             role="dialog"
           >
             <span className="authorization-success-brand">PROJECT EVERGREEN</span>
-            <span className="authorization-success-status">GOOD TEAM WINS</span>
-            <h1 id="authorization-success-title" lang="zh">P12 授權成功</h1>
-            <h2 lang="zh">遊戲已立即結束</h2>
+            <span className="authorization-success-status">
+              {ending === "HTW_INSIDERS" ? "EXECUTIVE AUTHORIZATION ACCEPTED" : "AUTHORIZATION ACCEPTED"}
+            </span>
+            <h1 id="authorization-success-title">
+              {ending === "HTW_INSIDERS" ? "H-001 RETAINED" : "H-001 RECOVERY COMPLETE"}
+            </h1>
+            <h2>
+              {ending === "HTW_INSIDERS" ? "HTW / INSIDERS WIN" : "STAR SQUAD SUCCESS"}
+            </h2>
             <button
               autoFocus
               className="primary-action authorization-success-close"
@@ -96,6 +115,8 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
     const status =
       availability === "open"
         ? "INPUT OPEN"
+        : availability === "ended"
+          ? "GAME ENDED"
         : availability === "unavailable"
           ? "UNAVAILABLE"
           : availability === "checking"
@@ -111,7 +132,9 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
           </span>
         </div>
         {authorized ? (
-          <p className="compact-final-code-response" role="status">GOOD TEAM WINS</p>
+          <p className="compact-final-code-response" role="status">
+            {ending === "HTW_INSIDERS" ? "HTW / INSIDERS WIN" : "STAR SQUAD SUCCESS"}
+          </p>
         ) : availability === "open" ? (
           <form className="compact-final-code-form" onSubmit={submit}>
             <label className="sr-only" htmlFor="final-code-compact">Final authorization code</label>
@@ -131,7 +154,7 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
           </form>
         ) : (
           <p className="compact-final-code-response" role="status">
-            {availability === "unavailable" ? "SERVICE UNAVAILABLE" : "ENTRY LOCKED"}
+            {availability === "ended" ? "GAME ENDED" : availability === "unavailable" ? "SERVICE UNAVAILABLE" : "ENTRY LOCKED"}
           </p>
         )}
         {message && <p className="compact-final-code-message" role="status">{message}</p>}
@@ -145,12 +168,12 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
       <div className="page-shell">
         <header className="page-heading">
           <div>
-            <span className="section-label">RESTRICTED AUTHORIZATION TERMINAL</span>
-            <h2>H-001 final authorization</h2>
-            <p>Authorization is one step in the final recovery process. A successful submission is not a victory or final decision.</p>
+            <span className="section-label">FINAL AUTHORIZATION</span>
+            <h2>H-001 FINAL AUTHORIZATION</h2>
+            <p>Enter your team&apos;s final authorization code.</p>
           </div>
           <span className={`status-badge ${availability === "open" ? "warning" : "locked"}`}>
-            {availability === "open" ? "INPUT ENABLED" : availability === "unavailable" ? "SYSTEM UNAVAILABLE" : "LOCKED"}
+            {availability === "open" ? "INPUT ENABLED" : availability === "ended" ? "GAME ENDED" : availability === "unavailable" ? "SYSTEM UNAVAILABLE" : "LOCKED"}
           </span>
         </header>
 
@@ -161,9 +184,17 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
           </div>
           {authorized ? (
             <div className="terminal-state">
-              <span className="eyebrow">P12 授權成功</span>
-              <h2>GOOD TEAM WINS</h2>
-              <p>有效授權已立即結束遊戲；毋須完成任何額外報告、核對表、投票或工作。</p>
+              <span className="eyebrow">
+                {ending === "HTW_INSIDERS" ? "EXECUTIVE AUTHORIZATION ACCEPTED" : "AUTHORIZATION ACCEPTED"}
+              </span>
+              <h2>
+                {ending === "HTW_INSIDERS" ? "HTW / INSIDERS WIN" : "STAR SQUAD SUCCESS"}
+              </h2>
+              <p>
+                {ending === "HTW_INSIDERS"
+                  ? "The executive custody order has been accepted before the independent recovery authorization. HTW keeps control of the surviving H-001 index."
+                  : "The original H-001 index has been authenticated. The independent recovery protocol is now authorized. HTW Executive Control has lost the ability to quietly replace the surviving record."}
+              </p>
             </div>
           ) : availability === "open" ? (
             <>
@@ -171,7 +202,7 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
                 <span className="terminal-dot" />
                 <div>
                   <span className="eyebrow">AUTHORIZATION CHANNEL</span>
-                  <h2>Enter the team authorization code</h2>
+                  <h2>Enter your team&apos;s final authorization code</h2>
                 </div>
               </div>
               <form className="authorization-form" onSubmit={submit}>
@@ -197,6 +228,8 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
               <h2>
                 {availability === "checking"
                   ? "Checking authorization window"
+                  : availability === "ended"
+                    ? "The game has ended"
                   : availability === "unavailable"
                     ? "Availability cannot be confirmed"
                     : "Authorization channel locked"}
@@ -204,6 +237,8 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
               <p>
                 {availability === "locked"
                   ? "The final-code service will determine availability from the official game timer. No code input is available while locked."
+                  : availability === "ended"
+                    ? "The game has ended. Final authorization is closed."
                   : availability === "unavailable"
                     ? "The service could not verify the release state. Input remains unavailable; retry after connectivity is restored."
                     : "Verifying the official release state…"}
