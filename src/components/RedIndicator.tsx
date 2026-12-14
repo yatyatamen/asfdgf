@@ -99,7 +99,6 @@ export function RedIndicator({
       </div>
       {textFallbackAvailable && (
         <p className="panel-copy mt-3" aria-label="Morse sequence in static text; not decoded">
-          STATIC MORSE · {signalWords.map((word) => word.join(" ")).join(" / ")}
         </p>
       )}
     </div>
