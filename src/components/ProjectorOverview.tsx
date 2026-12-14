@@ -22,10 +22,10 @@ type ProjectorState = {
 };
 
 const locations = [
-  { name: "R&D", location: "B04 · BASEMENT" },
-  { name: "CYBER", location: "B07 · BASEMENT" },
-  { name: "SECURITY", location: "WELCOME CENTRE · FIRST FLOOR" },
-  { name: "INFRASTRUCTURE", location: "BRIDGE AREA · SECOND FLOOR" },
+  { name: "R&D", location: "Second Floor Large Room" },
+  { name: "CYBER", location: "Second Floor Large Room" },
+  { name: "SECURITY", location: "Welcome Centre" },
+  { name: "INFRASTRUCTURE", location: "Room 215" },
 ];
 
 const readings = [
@@ -137,9 +137,8 @@ export function ProjectorOverview() {
                 {state.latestAnnouncement.releaseMinute !== undefined &&
                   ` · T+${String(state.latestAnnouncement.releaseMinute).padStart(2, "0")}`}
               </span>
-              <h2>{state.latestAnnouncement.titleEn}</h2>
-              <h3>{state.latestAnnouncement.titleZh}</h3>
-              <p>{state.latestAnnouncement.bodyEn}</p>
+              <h2 lang="zh">{state.latestAnnouncement.titleZh}</h2>
+              <p lang="zh">{state.latestAnnouncement.bodyZh}</p>
             </>
           ) : (
             <div className="projector-awaiting">

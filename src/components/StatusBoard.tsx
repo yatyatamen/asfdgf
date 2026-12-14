@@ -19,8 +19,6 @@ type BoardState = {
     bodyEn: string;
     bodyZh: string;
   } | null;
-  c31Status: string;
-  c31ReleasedAt: string | null;
   morseWarning: boolean;
   morseSignalStartSeconds: number;
   morseControlWarning?: boolean;
@@ -250,35 +248,18 @@ export function StatusBoard({ compact = false }: { compact?: boolean }) {
                 </span>
               </div>
               <div className="compact-event-title">
-                <h2>{latestEvent.title_en}</h2>
-                <h3 lang="zh">{latestEvent.title_zh}</h3>
+                <h2 lang="zh">{latestEvent.title_zh}</h2>
               </div>
               <div className="compact-event-details-grid">
-                <OverviewEventDetail
-                  label="RELEASED EVENT MESSAGE / 已發布事件訊息"
-                  value={latestEvent.body_en}
-                  translation={latestEvent.body_zh}
-                />
-                <OverviewEventDetail
-                  label="OFFICIAL ANNOUNCEMENT / 官方公告"
-                  value={latestEvent.officialAnnouncement.en}
-                  translation={latestEvent.officialAnnouncement.zh}
-                />
-                <OverviewEventDetail
-                  label="PLAYER EXPERIENCE / 玩家體驗"
-                  value={latestEvent.playerExperience.en}
-                  translation={latestEvent.playerExperience.zh}
-                />
-                <OverviewEventDetail
-                  label="PLAYER ACTIONS / 玩家行動"
-                  value={latestEvent.playerActions.en}
-                  translation={latestEvent.playerActions.zh}
-                />
+                <OverviewEventDetail label="已發布事件訊息" value={latestEvent.body_zh} />
+                <OverviewEventDetail label="官方公告" value={latestEvent.officialAnnouncement.zh} />
+                <OverviewEventDetail label="玩家體驗" value={latestEvent.playerExperience.zh} />
+                <OverviewEventDetail label="玩家行動" value={latestEvent.playerActions.zh} />
                 <OverviewEventDetail
                   label="RELEASED EVIDENCE / 已發放證物"
                   value={
-                    latestEvent.clueIds.filter((clueId) => clueId !== "C31").length > 0
-                      ? latestEvent.clueIds.filter((clueId) => clueId !== "C31")
+                    latestEvent.clueIds.length > 0
+                      ? latestEvent.clueIds
                       : [latestEvent.event_code === "E12" ? "Status Board · paper prompt" : "No evidence IDs"]
                   }
                 />
@@ -353,15 +334,6 @@ export function StatusBoard({ compact = false }: { compact?: boolean }) {
         </div>
       </section>
 
-      {board?.c31Status && board.c31Status !== "SEALED" && (
-        <section className="panel mt-6 border-amber-400 bg-amber-50/80">
-          <span className="section-label">CONTROLLED DISCLOSURE ALERT</span>
-          <h2 className="mt-1 text-lg font-semibold">C31 · {board.c31Status}</h2>
-          {board.c31ReleasedAt && (
-            <p className="panel-copy">Approved summary released at {new Date(board.c31ReleasedAt).toLocaleTimeString()}.</p>
-          )}
-        </section>
-      )}
 
       <section className="overview-section">
         <div className="section-heading-row">

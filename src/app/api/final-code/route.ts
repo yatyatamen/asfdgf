@@ -19,7 +19,9 @@ async function getCodeAvailability() {
     open:
       runtime.board.game_started_at !== null &&
       ["ACTIVE", "PAUSED", "COMPLETED"].includes(runtime.gameState) &&
-      runtime.elapsedSeconds >= FINAL_CODE_RELEASE_SECONDS,
+      runtime.elapsedSeconds >= FINAL_CODE_RELEASE_SECONDS &&
+      runtime.elapsedSeconds < 4500 &&
+      runtime.board.p12_status !== "SUCCESS",
   };
 }
 
@@ -114,25 +116,35 @@ export async function POST(request: Request) {
 
   const succeeded =
     normalizeFinalCode(submittedCode) === normalizeFinalCode(expectedCode);
-  const { error: logError } = await admin
-    .from("final_code_attempts")
-    .insert({ succeeded });
+  const { data: submission, error: submissionError } = await admin.rpc(
+    "guardian_submit_p12",
+    { p_succeeded: succeeded, p_action_source: "web" },
+  );
 
-  if (logError) {
+  if (submissionError) {
     return NextResponse.json(
-      { error: "Submission could not be recorded. Please try again. / 提交未能記錄，請重試。" },
+      { error: "提交未能記錄，請重試。" },
       { status: 503 },
     );
   }
 
+  const accepted = Boolean(submission?.accepted);
+  if (!accepted) {
+    return NextResponse.json({
+      succeeded: false,
+      open: false,
+      message: submission?.error ?? submission?.message ?? "No matching authorization.",
+    });
+  }
+
   const response = NextResponse.json({
-    succeeded,
-    message: succeeded
-      ? "H-001 authorization recorded. Continue with the paper preservation checklist. / H-001 核准已記錄。請繼續完成紙本保存核對表。"
-      : "No matching authorization. Check the team's final record and try again. / 找不到相符的核准記錄。請核對隊伍的最終資料後再試。",
+    succeeded: accepted,
+    message: accepted
+      ? "GOOD TEAM WINS。P12 授權已接受，遊戲已立即結束。"
+      : "找不到相符的 P12 授權。",
   });
 
-  if (succeeded) {
+  if (accepted) {
     response.cookies.set(
       FINAL_AUTHORIZATION_COOKIE,
       createFinalAuthorizationSession(),

@@ -74,17 +74,17 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
             }}
             role="dialog"
           >
-            <span className="authorization-success-brand">HTW CENTRAL ARCHIVE</span>
-            <span className="authorization-success-status">AUTHORIZED</span>
-            <h1 id="authorization-success-title">H-001 AUTHORIZATION RECORDED</h1>
-            <h2 lang="zh">H-001 核准已記錄</h2>
+            <span className="authorization-success-brand">PROJECT EVERGREEN</span>
+            <span className="authorization-success-status">GOOD TEAM WINS</span>
+            <h1 id="authorization-success-title" lang="zh">P12 授權成功</h1>
+            <h2 lang="zh">遊戲已立即結束</h2>
             <button
               autoFocus
               className="primary-action authorization-success-close"
               onClick={() => setSuccessDialogOpen(false)}
               type="button"
             >
-              CLOSE
+              關閉
             </button>
           </section>
         </div>,
@@ -111,7 +111,7 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
           </span>
         </div>
         {authorized ? (
-          <p className="compact-final-code-response" role="status">AUTHORIZED</p>
+          <p className="compact-final-code-response" role="status">GOOD TEAM WINS</p>
         ) : availability === "open" ? (
           <form className="compact-final-code-form" onSubmit={submit}>
             <label className="sr-only" htmlFor="final-code-compact">Final authorization code</label>
@@ -161,18 +161,9 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
           </div>
           {authorized ? (
             <div className="terminal-state">
-              <span className="eyebrow">AUTHORIZATION ACCEPTED</span>
-              <h2>Recovery stage authorized.</h2>
-              <p>
-                Final authorization code verified. Complete the physical preservation process and final decision separately.
-              </p>
-              <ul className="mt-4 list-disc space-y-2 pl-5 text-left">
-                <li>Place C10 in the paper Final Case Report.</li>
-                <li>Link the front and reverse of C24 to C10.</li>
-                <li>Complete Red Evidence Box chain-of-custody; retain UNKNOWN fields.</li>
-                <li>Obtain signatures from three different departments by T+68.</li>
-              </ul>
-              <p className="mt-4">Authorization is recorded; this is not a win or final decision.</p>
+              <span className="eyebrow">P12 授權成功</span>
+              <h2>GOOD TEAM WINS</h2>
+              <p>有效授權已立即結束遊戲；毋須完成任何額外報告、核對表、投票或工作。</p>
             </div>
           ) : availability === "open" ? (
             <>

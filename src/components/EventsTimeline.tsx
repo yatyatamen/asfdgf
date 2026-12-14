@@ -196,7 +196,7 @@ export function EventsTimeline() {
         <ol className="events-grid">
           {orderedEvents.map((event, index) => {
             const latest = index === orderedEvents.length - 1;
-            const clueIds = event.clueIds.filter((clueId) => clueId !== "C31");
+            const clueIds = event.clueIds;
             const status = event.conditional
               ? "CONDITIONAL UPDATE"
               : event.event_code === "E18"
@@ -209,12 +209,10 @@ export function EventsTimeline() {
                     <span className="event-card-number mono">{eventNumber(event)}</span>
                     <span className="event-card-time mono">{elapsedLabel(event)}</span>
                   </div>
-                  <h2 className="event-card-title">{event.title_en}</h2>
-                  <h3 className="event-card-title-zh" lang="zh">{event.title_zh}</h3>
+                  <h2 className="event-card-title" lang="zh">{event.title_zh}</h2>
 
                   <div className="event-card-description">
                     <span className="event-card-label">PLAYER ACTION / 玩家行動</span>
-                    <p>{event.playerActions.en}</p>
                     <p lang="zh">{event.playerActions.zh}</p>
                   </div>
 
@@ -230,15 +228,15 @@ export function EventsTimeline() {
                     <div className="event-card-detail-grid">
                       <Field
                         label="Official player announcement / 官方玩家公告"
-                        value={`${event.officialAnnouncement.en}\n${event.officialAnnouncement.zh}`}
+                        value={event.officialAnnouncement.zh}
                       />
                       <Field
                         label="What players experience / 玩家體驗"
-                        value={`${event.playerExperience.en}\n${event.playerExperience.zh}`}
+                        value={event.playerExperience.zh}
                       />
                       <Field
                         label="Expected player actions / 玩家應做事項"
-                        value={`${event.playerActions.en}\n${event.playerActions.zh}`}
+                        value={event.playerActions.zh}
                       />
                       <Field
                         label="Released clues / 已發放線索"
@@ -248,11 +246,11 @@ export function EventsTimeline() {
                       <Field label="Locations / 地點" value={event.locations} />
                       <Field
                         label="Public status impact / 公開狀態影響"
-                        value={`${event.statusImpact.en}\n${event.statusImpact.zh}`}
+                        value={event.statusImpact.zh || "未有指定"}
                       />
                       <Field
                         label="Follow-up / 後續連結"
-                        value={`${event.followUp.en}\n${event.followUp.zh}`}
+                        value={event.followUp.zh || "未有指定"}
                       />
                     </div>
                   </details>

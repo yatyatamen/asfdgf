@@ -1,13 +1,13 @@
   const departments = [
     {
       name: "R&D",
-      code: "B04",
-      location: "Basement",
+      code: "R&D",
+      location: "Second Floor Large Room",
     },
     {
       name: "Cyber",
-      code: "B07",
-      location: "Basement",
+      code: "CYBER",
+      location: "Second Floor Large Room",
     },
     {
       name: "Security",
@@ -16,8 +16,8 @@
     },
     {
       name: "Infrastructure",
-      code: "02",
-      location: "Second-floor Bridge Area",
+      code: "INFRA",
+      location: "Room 215",
     },
   ];
 
