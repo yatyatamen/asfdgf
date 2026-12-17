@@ -31,6 +31,9 @@ type EventAnnouncement = {
   manual_release?: boolean;
 };
 
+const EVENT_TITLE_MAX_LENGTH = 320;
+const EVENT_BODY_MAX_LENGTH = 10_000;
+
 function errorResponse(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
@@ -46,10 +49,10 @@ function hasPreparedEventSchedule(events: EventAnnouncement[] | null) {
         isEventCode(event.event_code) &&
         EVENT_RELEASE_MINUTES[event.event_code] === event.release_minute &&
         EVENT_TITLES_EN[event.event_code] === event.title_en &&
-        validText(event.title_en, 160) &&
-        validText(event.title_zh, 160) &&
-        validText(event.body_en, 5000) &&
-        validText(event.body_zh, 5000) &&
+        validText(event.title_en, EVENT_TITLE_MAX_LENGTH) &&
+        validText(event.title_zh, EVENT_TITLE_MAX_LENGTH) &&
+        validText(event.body_en, EVENT_BODY_MAX_LENGTH) &&
+        validText(event.body_zh, EVENT_BODY_MAX_LENGTH) &&
         hasStructuredAnnouncement(event.body_en, "en") &&
         hasStructuredAnnouncement(event.body_zh, "zh"),
     ).length === 17
@@ -87,15 +90,17 @@ async function prepareCanonicalEventSchedule(
   const results = await Promise.all(
     eventCodes.map((eventCode) => {
       const guide = PUBLIC_EVENT_GUIDE[eventCode];
+      const releaseMinute = eventCode === "E18" ? null : guide.releaseMinute;
+      const scheduledMinute = eventCode === "E18" ? 76 : guide.releaseMinute;
       const eventData = {
         event_code: eventCode,
-        release_minute: guide.releaseMinute,
+        release_minute: releaseMinute,
         title_en: guide.titleEn,
         title_zh: guide.titleZh,
         body_en: formatPublicEventBody(eventCode, "en"),
         body_zh: formatPublicEventBody(eventCode, "zh"),
         scheduled_at: new Date(
-          scheduledAtBase + guide.releaseMinute * 60_000,
+          scheduledAtBase + scheduledMinute * 60_000,
         ).toISOString(),
         published_at: null,
         released_at: null,
@@ -331,11 +336,11 @@ export async function POST(request: Request) {
     if (
       !isEventCode(eventCode) ||
       releaseMinute !== EVENT_RELEASE_MINUTES[eventCode] ||
-      !validText(body.titleEn, 160) ||
+      !validText(body.titleEn, EVENT_TITLE_MAX_LENGTH) ||
       body.titleEn.trim() !== EVENT_TITLES_EN[eventCode] ||
-      !validText(body.titleZh, 160) ||
-      !validText(body.bodyEn, 5000) ||
-      !validText(body.bodyZh, 5000) ||
+      !validText(body.titleZh, EVENT_TITLE_MAX_LENGTH) ||
+      !validText(body.bodyEn, EVENT_BODY_MAX_LENGTH) ||
+      !validText(body.bodyZh, EVENT_BODY_MAX_LENGTH) ||
       !hasStructuredAnnouncement(body.bodyEn, "en") ||
       !hasStructuredAnnouncement(body.bodyZh, "zh") ||
       [body.titleEn, body.titleZh, body.bodyEn, body.bodyZh].some(
