@@ -1,7 +1,7 @@
 import { DepartmentDirectory } from "@/components/DepartmentDirectory";
 import { FinalCodeTerminal } from "@/components/FinalCodeTerminal";
+import { MirrorRestorePanel } from "@/components/MirrorRestorePanel";
 import { StatusBoard } from "@/components/StatusBoard";
-import { StarShieldPanel } from "@/components/StarShieldPanel";
 
 export function OverviewDashboard() {
   return (
@@ -14,7 +14,7 @@ export function OverviewDashboard() {
       <div className="compact-lower-grid">
         <DepartmentDirectory compact />
         <FinalCodeTerminal compact />
-        <StarShieldPanel compact />
+        <MirrorRestorePanel compact />
       </div>
     </div>
   );

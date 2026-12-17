@@ -1,20 +1,43 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/utils/supabase/client";
 
 type PublicEvidence = {
   clueId: string;
   titleEn: string;
   titleZh: string;
-  contentEn: string;
-  contentZh: string;
+  sourceText: string | null;
+  sourceTextAvailable: boolean;
+  whyItMatters: string | null;
+  interpretationLimit: string | null;
+  relatedClueIds: string[];
+  displayLocation: string;
   releasedAt: string;
+  releaseMinute: number;
 };
 
 export default function EvidenceArchivePage() {
   const [evidence, setEvidence] = useState<PublicEvidence[]>([]);
   const [error, setError] = useState("");
+  const [language, setLanguage] = useState<"en" | "zh-Hant">(() =>
+    typeof window !== "undefined" &&
+    window.localStorage.getItem("evergreen-language") === "zh-Hant"
+      ? "zh-Hant"
+      : "en",
+  );
+
+  useEffect(() => {
+    const updateLanguage = () => {
+      setLanguage(document.documentElement.lang === "zh-Hant" ? "zh-Hant" : "en");
+    };
+    const observer = new MutationObserver(updateLanguage);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["lang"],
+    });
+    updateLanguage();
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -32,20 +55,10 @@ export default function EvidenceArchivePage() {
       }
     }
     void refresh();
-    const supabase = createClient();
-    const channel = supabase
-      .channel("public-evidence-release")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "public_event_feed" },
-        () => void refresh(),
-      )
-      .subscribe();
     const timerId = window.setInterval(() => void refresh(), 15000);
     return () => {
       active = false;
       window.clearInterval(timerId);
-      void supabase.removeChannel(channel);
     };
   }, []);
 
@@ -66,11 +79,37 @@ export default function EvidenceArchivePage() {
           {evidence.map((item) => (
             <article className="panel" key={item.clueId}>
               <span className="section-label">{item.clueId} · APPROVED PUBLIC SUMMARY</span>
-              <h2 className="mt-2 text-xl font-semibold">{item.titleEn}</h2>
-              <p className="mt-1 text-zinc-600">{item.titleZh}</p>
-              <p className="mt-4 leading-relaxed">{item.contentEn}</p>
-              <p className="mt-3 leading-relaxed text-zinc-600">{item.contentZh}</p>
-              <p className="mt-4 text-xs text-zinc-500">Released {new Date(item.releasedAt).toLocaleString()} · Private original remains sealed.</p>
+              <h2 className="mt-2 text-xl font-semibold">
+                {language === "zh-Hant" ? item.titleZh : item.titleEn}
+              </h2>
+              <p className="mt-3 text-xs text-zinc-500">
+                Released T+{String(item.releaseMinute).padStart(2, "0")} · Display location: {item.displayLocation}
+              </p>
+              <h3 className="mt-4 font-semibold">Source text</h3>
+              <p className="mt-1 leading-relaxed">
+                {item.sourceTextAvailable
+                  ? item.sourceText
+                  : language === "zh-Hant"
+                    ? "本程式庫未提供已批准的 V6 原始正文；本項目刻意不作臆測或改寫。"
+                    : "The approved V6 source text is not present in this repository; this entry is intentionally not paraphrased."}
+              </p>
+              <h3 className="mt-4 font-semibold">Why it matters</h3>
+              <p className="mt-1 leading-relaxed">
+                {item.whyItMatters ?? "Approved V3 interpretation guidance is unavailable."}
+              </p>
+              <h3 className="mt-4 font-semibold">Interpretation limit</h3>
+              <p className="mt-1 leading-relaxed">
+                {item.interpretationLimit ?? "Approved V3 interpretation limits are unavailable."}
+              </p>
+              <h3 className="mt-4 font-semibold">Related clues</h3>
+              <p className="mt-1 leading-relaxed">
+                {item.relatedClueIds.length
+                  ? item.relatedClueIds.join(" · ")
+                  : "Approved V3 clue links are unavailable."}
+              </p>
+              <p className="mt-4 text-xs text-zinc-500">
+                Released {new Date(item.releasedAt).toLocaleString()} · All released public evidence is available to every department.
+              </p>
             </article>
           ))}
         </section>

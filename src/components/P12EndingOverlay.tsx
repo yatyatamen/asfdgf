@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type EndingStatus = "STAR_SQUAD" | "HTW_INSIDERS" | "NO_ONE";
+type EndingStatus = "STAR_SQUAD" | "INSIDERS" | "NO_WINNER";
 
 const endingCopy: Record<EndingStatus, { heading: string; subheading: string; result: string; body?: string }> = {
   STAR_SQUAD: {
@@ -11,16 +11,16 @@ const endingCopy: Record<EndingStatus, { heading: string; subheading: string; re
     result: "STAR SQUAD SUCCESS",
     body: "The original H-001 index has been authenticated. The independent recovery protocol is now authorized. HTW Executive Control has lost the ability to quietly replace the surviving record.",
   },
-  HTW_INSIDERS: {
+  INSIDERS: {
     heading: "EXECUTIVE AUTHORIZATION ACCEPTED",
     subheading: "H-001 RETAINED",
-    result: "HTW / INSIDERS WIN",
+    result: "INSIDERS WIN",
     body: "The executive custody order has been accepted before the independent recovery authorization. HTW keeps control of the surviving H-001 index.",
   },
-  NO_ONE: {
+  NO_WINNER: {
     heading: "RECOVERY NOT COMPLETED",
     subheading: "NO AUTHORIZATION ACCEPTED",
-    result: "NO ONE WINS",
+    result: "NO_WINNER",
     body: "Neither side completed its authorization before the deadline. The future of the surviving records remains unresolved.",
   },
 };
@@ -43,10 +43,10 @@ export function P12EndingOverlay() {
         const endingStatus =
           result.ending?.result === "STAR SQUAD SUCCESS"
             ? "STAR_SQUAD"
-            : result.ending?.result === "HTW / INSIDERS WIN"
-              ? "HTW_INSIDERS"
-              : result.ending?.result === "NO ONE WINS"
-                ? "NO_ONE"
+            : result.ending?.result === "INSIDERS WIN"
+              ? "INSIDERS"
+              : result.ending?.result === "NO_WINNER"
+                ? "NO_WINNER"
                 : null;
         if (active && endingStatus) {
           setStatus(endingStatus);

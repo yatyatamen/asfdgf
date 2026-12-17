@@ -25,12 +25,12 @@ const locations = [
   {
     name: "R&D BASE",
     description: "RESEARCH AND H-001 INVESTIGATION",
-    location: "B07",
+    location: "B04",
   },
   {
     name: "CYBER BASE",
     description: "GRINCH AND DIGITAL INVESTIGATION",
-    location: "SECOND FLOOR LARGE ROOM",
+    location: "B07",
   },
   {
     name: "SECURITY BASE",
@@ -38,7 +38,7 @@ const locations = [
   },
   {
     name: "INFRASTRUCTURE BASE",
-    location: "BRIDGE AREA — SECOND FLOOR",
+    location: "SECOND FLOOR — BRIDGE AREA",
   },
 ];
 

@@ -11,7 +11,8 @@ type TerminalData = {
     acceptedCodeType: "P12" | "X12" | null;
     endedAt: string | null;
     x2Choice: "PENDING" | "STAY" | "DEFECT" | "NEUTRAL";
-    starShieldActivated: boolean;
+    mirrorRestoreActive: boolean;
+    mirrorRestoreAuthorized: boolean;
     systemHoldEnabled: boolean;
     systemHoldUsed: boolean;
     p12HoldUntil: string | null;
@@ -104,7 +105,8 @@ export function FinalTerminalAdminControls() {
           <div className="mt-4 grid gap-2 rounded-lg bg-white p-4 text-sm sm:grid-cols-2">
             <p><strong>Game:</strong> {terminal.gameStatus} · T+{Math.floor(terminal.elapsedSeconds / 60)}:{String(terminal.elapsedSeconds % 60).padStart(2, "0")}</p>
             <p><strong>X2 choice:</strong> {terminal.x2Choice}</p>
-            <p><strong>STAR SHIELD:</strong> {terminal.starShieldActivated ? "ACTIVE" : "INACTIVE"}</p>
+            <p><strong>MIRROR RESTORE:</strong> {terminal.mirrorRestoreActive ? "ACTIVE" : "INACTIVE"}</p>
+            <p><strong>Silver release:</strong> {terminal.mirrorRestoreAuthorized ? "AUTHORIZED" : "LOCKED"}</p>
             <p><strong>SYSTEM HOLD:</strong> {terminal.systemHoldUsed ? "USED" : terminal.systemHoldEnabled ? "AVAILABLE" : "DISABLED"}</p>
             {terminal.p12HoldUntil && (
               <p><strong>P12 held until:</strong> {new Date(terminal.p12HoldUntil).toLocaleString()}</p>
@@ -133,6 +135,21 @@ export function FinalTerminalAdminControls() {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="mt-4 rounded-lg bg-white p-4">
+            <h3 className="font-semibold">G3 · MIRROR RESTORE authorization</h3>
+            <p className="mt-1 text-sm text-zinc-600">
+              Authorize only after checksum 2413 and source trail C12/C26, C09 and C49 are verified.
+            </p>
+            <button
+              className="mt-3 rounded border border-zinc-300 px-3 py-2 text-sm font-semibold disabled:opacity-50"
+              disabled={busy || terminal.mirrorRestoreAuthorized || terminal.elapsedSeconds < 2400 || terminal.elapsedSeconds >= 4500}
+              onClick={() => void perform("authorize_mirror_restore")}
+              type="button"
+            >
+              AUTHORIZE SILVER SLIPS
+            </button>
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">

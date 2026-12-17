@@ -13,7 +13,7 @@ export type PublicLocationId =
 export const PUBLIC_LOCATION_LABELS: Record<PublicLocationId, string> = {
   ROOM_215: "Room 215",
   WELCOME_CENTRE: "Welcome Centre",
-  SECOND_FLOOR_LARGE_ROOM: "Second Floor Large Room",
+  SECOND_FLOOR_LARGE_ROOM: "Second Floor — Bridge Area",
   WEBSITE_STATUS_BOARD: "Website Status Board",
   WEBSITE_MORSE_PAGE: "Website MORSE Page",
   WEBSITE_FINAL_CODE_PAGE: "Website Final Code Page",
@@ -68,15 +68,24 @@ export const PUBLIC_CLUE_LOCATION_IDS: Readonly<Record<string, PublicLocationId>
   C47: "ROOM_215",
   C48: "ROOM_215",
   C49: "ROOM_215",
-  C50: "ROOM_215",
-  C51: "ROOM_215",
-  C52: "ROOM_215",
+  C50: "WEBSITE_STATUS_BOARD",
+  C51: "WEBSITE_STATUS_BOARD",
+  C53: "ROOM_215",
 };
+
+export const PUBLIC_CLUE_IDS = [
+  ...Array.from({ length: 30 }, (_, index) =>
+    `C${String(index + 1).padStart(2, "0")}`,
+  ),
+  ...Array.from({ length: 22 }, (_, index) =>
+    `C${String(index + 32).padStart(2, "0")}`,
+  ),
+] as const;
 
 export type PublicEventConfig = {
   id: EventCode;
   time: number;
-  visibility: "PUBLIC";
+  visibility: "PUBLIC" | "PRIVATE";
   isReleased: false;
   publicTitle: { zh: string };
   publicDescription: { zh: string };
@@ -84,10 +93,23 @@ export type PublicEventConfig = {
   physicalLocationIds: PublicLocationId[];
 };
 
-export const PUBLIC_SHIELD_CLUE_TEXT: Readonly<Record<"C50" | "C51" | "C52", string>> = {
-  C50: "GRINCH ARCHIVE RECOVERY. If an unauthorized executive override is detected, the original archive has a recovery routine. Recovery code format: [ASSET ID]-STAR-[INCIDENT DATE MMDD]. If activated, this routine cancels current and future executive interference. It does not identify who changed the records.",
-  C51: "HTW CHRISTMAS ASSET REGISTER. Asset name: Christmas Star. Asset ID: EVERGREEN-04. For system entry, remove the hyphen from the asset ID.",
-  C52: "INCIDENT CONTROL LOG. The H-001 incident date is December 18, 2026. Recovery records use the date format MMDD.",
+export const PUBLIC_CORRECTED_CLUE_TEXT = {
+  C10: "H-001 index record identifies H-001 and EP-MUT-005 only.",
+  C24: "Star Tag front: EVG-04 only.",
+  C46: "The public record exposes the metadata format only; it contains no answer values.",
+  C48: "The neutral timeline cross-check records the sequence only. It does not identify a physical operator.",
+  C50: "At least one embedded operative is among the Star Squad assignments.",
+  C51: "A second independent embedded credential is confirmed.",
+  C52: "A separate, redacted executive record has been approved for public review.",
+} as const;
+
+export const PUBLIC_CLUE_INTERPRETATION_LIMITS: Readonly<Record<string, string>> = {
+  C10: "This index reference does not prove who physically acted.",
+  C24: "The display tag is not an access credential.",
+  C48: "This sequence does not identify a physical operator.",
+  C46: "The metadata schema contains no answer values.",
+  C50: "No identity or department is identified.",
+  C51: "No identity or department is identified.",
 };
 
 export const PUBLIC_EVENT_CONFIG: readonly PublicEventConfig[] = [
@@ -99,15 +121,16 @@ export const PUBLIC_EVENT_CONFIG: readonly PublicEventConfig[] = [
   { id: "E06", time: 20, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "第一個謊言" }, publicDescription: { zh: "運送、財務及公開聲明資料已經解鎖。請對照不同紀錄，找出內容上不一致的地方。" }, publicClueIds: ["C06", "C19", "C36", "C42", "C45"], physicalLocationIds: ["WELCOME_CENTRE", "ROOM_215", "SECOND_FLOOR_LARGE_ROOM"] },
   { id: "E07", time: 24, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "網絡鎖定" }, publicDescription: { zh: "新的權限及財務紀錄已經開放。請檢查資料存取權限，並留意仍然缺失的紀錄。" }, publicClueIds: ["C09", "C20", "C22"], physicalLocationIds: ["WELCOME_CENTRE", "ROOM_215"] },
   { id: "E08", time: 28, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "沉默證人" }, publicDescription: { zh: "新的證人及保安紀錄已經公開。請比較證詞、閉路電視紀錄及臨時憑證資料，分辨哪些事情已經證實，哪些仍然未知。" }, publicClueIds: ["C07", "C15", "C21", "C44"], physicalLocationIds: ["WELCOME_CENTRE"] },
-  { id: "E09", time: 32, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "聖誕錄音" }, publicDescription: { zh: "新的日程及研究備忘錄已經開放。請比較不同版本的文件，檢查日期、簽署及內容是否一致。" }, publicClueIds: ["C14", "C29", "C39", "C40", "C41", "C50"], physicalLocationIds: ["SECOND_FLOOR_LARGE_ROOM", "ROOM_215"] },
-  { id: "E10", time: 36, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "內部調查" }, publicDescription: { zh: "新的設施模擬紀錄及個人資料已經開放。請將資料放回時間線，並檢查不同紀錄之間的關係。" }, publicClueIds: ["C17", "C23", "C37", "C38", "C51"], physicalLocationIds: ["ROOM_215", "WELCOME_CENTRE"] },
-  { id: "E11", time: 40, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "GRINCH 系統協定" }, publicDescription: { zh: "GRINCH 系統的原始政策及修改紀錄已經開放。請比較原本的系統規則與後來的改動，找出紀錄管理方式有何變化。" }, publicClueIds: ["C11", "C12", "C16", "C18", "C25", "C26", "C27", "C28", "C30", "C43", "C46", "C52"], physicalLocationIds: ["SECOND_FLOOR_LARGE_ROOM", "WELCOME_CENTRE"] },
-  { id: "E12", time: 44, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "緊急封鎖（模擬）" }, publicDescription: { zh: "系統現正進入模擬緊急封鎖狀態。這只屬於遊戲內的系統提示，不會限制任何人的行動或出入。請繼續調查。" }, publicClueIds: [], physicalLocationIds: ["WEBSITE_STATUS_BOARD"] },
-  { id: "E13", time: 48, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "最後授權" }, publicDescription: { zh: "最後一批原始研究索引資料已經準備好。完成 P06 紙本驗證，或經 Guardian 協助確認後，相關資料便會正式開放。" }, publicClueIds: ["C10", "C48"], physicalLocationIds: ["SECOND_FLOOR_LARGE_ROOM", "ROOM_215"] },
-  { id: "E14", time: 52, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "Ivan 的最後來信" }, publicDescription: { zh: "Ivan 的最後來信已經公開。請閱讀新資料，並將內容與之前已開放的紀錄作比較。" }, publicClueIds: ["C32"], physicalLocationIds: ["WELCOME_CENTRE"] },
-  { id: "E15", time: 57, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "H-001 行動" }, publicDescription: { zh: "H-001 識別展示現已開放。請仔細查看 Star Tag 的正面及背面，並將已收集的資料用於最後授權程序。" }, publicClueIds: ["C24", "C49"], physicalLocationIds: ["ROOM_215"] },
-  { id: "E16", time: 63, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "終端完整性警告" }, publicDescription: { zh: "系統完整性警告：目前授權程序仍未完成。請檢查終端狀態，並確認是否仍有時間完成最後授權。" }, publicClueIds: [], physicalLocationIds: ["WEBSITE_STATUS_BOARD"] },
-  { id: "E17", time: 69, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "最後存取時限" }, publicDescription: { zh: "最後授權時限已經開始。P12 是唯一有效的最終提交方式，請使用已收集的資料完成授權。" }, publicClueIds: [], physicalLocationIds: ["WEBSITE_FINAL_CODE_PAGE", "WEBSITE_STATUS_BOARD"] },
+  { id: "E09", time: 32, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "聖誕錄音" }, publicDescription: { zh: "新的日程及研究備忘錄已經開放。請比較不同版本的文件，檢查日期、簽署及內容是否一致。" }, publicClueIds: ["C14", "C29", "C39", "C40", "C41", "C50"], physicalLocationIds: ["SECOND_FLOOR_LARGE_ROOM", "ROOM_215", "WEBSITE_STATUS_BOARD"] },
+  { id: "E10", time: 36, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "內部調查" }, publicDescription: { zh: "新的設施模擬紀錄及個人資料已經開放。請將資料放回時間線，並檢查不同紀錄之間的關係。" }, publicClueIds: ["C17", "C23", "C37", "C38"], physicalLocationIds: ["ROOM_215", "WELCOME_CENTRE"] },
+  { id: "E11", time: 40, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "GRINCH 系統協定" }, publicDescription: { zh: "GRINCH 系統的原始政策及修改紀錄已經開放。請比較原本的系統規則與後來的改動，找出紀錄管理方式有何變化。" }, publicClueIds: ["C11", "C12", "C16", "C18", "C25", "C26", "C27", "C28", "C30", "C43", "C46"], physicalLocationIds: ["SECOND_FLOOR_LARGE_ROOM", "WELCOME_CENTRE"] },
+  { id: "E12", time: 44, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "Ivan 的來信與狀態提示" }, publicDescription: { zh: "Ivan 的來信現已開放。狀態提示屬於模擬內容，不會造成實際封鎖或限制任何人的行動；請繼續調查。" }, publicClueIds: ["C32"], physicalLocationIds: ["WELCOME_CENTRE", "WEBSITE_STATUS_BOARD"] },
+  { id: "E13", time: 48, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "原始索引與防護程序" }, publicDescription: { zh: "最後一批公開索引資料已經開放。請依照已公開證據繼續調查。" }, publicClueIds: ["C10", "C48", "C49", "C53"], physicalLocationIds: ["ROOM_215", "WEBSITE_FINAL_CODE_PAGE"] },
+  { id: "E14", time: 52, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "獨立憑證確認" }, publicDescription: { zh: "C51：第二項獨立嵌入憑證已確認。未公布任何身份或部門。" }, publicClueIds: ["C51"], physicalLocationIds: ["WEBSITE_STATUS_BOARD", "WELCOME_CENTRE"] },
+  { id: "E15", time: 57, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "最終授權程序" }, publicDescription: { zh: "RECOVERY / AUTHORIZATION CODE 統一終端現已開放。" }, publicClueIds: ["C24"], physicalLocationIds: ["ROOM_215", "WEBSITE_FINAL_CODE_PAGE"] },
+  { id: "E16", time: 63, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "終端完整性狀態" }, publicDescription: { zh: "終端完整性狀態提示。調查仍在進行，沒有新增證物或後續任務。" }, publicClueIds: ["C52"], physicalLocationIds: ["WEBSITE_STATUS_BOARD"] },
+  { id: "E17", time: 69, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "最後存取時限" }, publicDescription: { zh: "最後存取時限提醒。請在遊戲時間結束前使用統一終端提交。" }, publicClueIds: [], physicalLocationIds: ["WEBSITE_FINAL_CODE_PAGE", "WEBSITE_STATUS_BOARD"] },
+  { id: "E18", time: 75, visibility: "PUBLIC", isReleased: false, publicTitle: { zh: "遊戲結束及結果公布" }, publicDescription: { zh: "遊戲時間結束。伺服器已凍結結果；現場不再接受代碼提交。" }, publicClueIds: [], physicalLocationIds: ["WEBSITE_STATUS_BOARD"] },
 ] as const;
 
 export const PUBLIC_EVENT_BY_ID = Object.fromEntries(

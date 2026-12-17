@@ -42,6 +42,14 @@ async function getCodeAvailability() {
 }
 
 export async function GET() {
+  const player = await getPlayerAccount();
+  if (!player) {
+    return NextResponse.json(
+      { error: "Authenticated player access is required." },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   try {
     const availability = await getCodeAvailability();
     return NextResponse.json(availability, {
@@ -113,7 +121,11 @@ export async function POST(request: Request) {
   }
   const normalizedP12 = normalizeFinalCode(p12ExpectedCode);
   const normalizedX12 = normalizeFinalCode(x12ExpectedCode);
-  if (!normalizedP12 || !normalizedX12 || normalizedP12 === normalizedX12) {
+  if (
+    !normalizedP12 ||
+    !normalizedX12 ||
+    normalizedP12 === normalizedX12
+  ) {
     return NextResponse.json(
       { error: "Final authorization is temporarily unavailable." },
       { status: 503 },

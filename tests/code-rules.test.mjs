@@ -2,7 +2,19 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("outer whitespace and letter case are normalized without changing hyphens", () => {
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+function extractFunction(sql, name) {
+  const start = sql.indexOf(`create or replace function public.${name}`);
+  assert.notEqual(start, -1, `${name} is defined in the canonical migration`);
+  const bodyStart = sql.indexOf("as $$", start);
+  const bodyEnd = sql.indexOf("$$;", bodyStart);
+  assert.notEqual(bodyStart, -1, `${name} has a function body`);
+  assert.notEqual(bodyEnd, -1, `${name} has a closed function body`);
+  return sql.slice(bodyStart, bodyEnd);
+}
+
+test("final authorization normalization changes case and outer whitespace only", () => {
   const normalize = (value) => value.trim().toUpperCase();
 
   assert.equal(normalize("  ht w  "), "HT W");
@@ -11,81 +23,176 @@ test("outer whitespace and letter case are normalized without changing hyphens",
   assert.equal(normalize("EVERGREEN04 STAR 1218"), "EVERGREEN04 STAR 1218");
 });
 
-test("the server migration contains atomic game endings and STAR SHIELD state", async () => {
-  const sql = await readFile(
-    new URL("../supabase/migrations/20261214170000_star_shield_canonical.sql", import.meta.url),
-    "utf8",
+test("the public release schedule and clue archive match the canonical timeline", async () => {
+  const [schedule, config, evidenceRoute, evidencePage, statusBoard, eventsPage] = await Promise.all([
+    read("../src/utils/game/event-schedule.ts"),
+    read("../src/utils/game/public-event-config.ts"),
+    read("../src/app/api/evidence/route.ts"),
+    read("../src/app/evidence/page.tsx"),
+    read("../src/components/StatusBoard.tsx"),
+    read("../src/components/EventsTimeline.tsx"),
+  ]);
+  const expectedMinutes = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 57, 63, 69, 75];
+  const actualMinutes = [...schedule.matchAll(/\bE\d{2}: (\d+),/g)].map(([, minute]) =>
+    Number(minute),
   );
+  assert.deepEqual(actualMinutes, expectedMinutes);
 
-  assert.match(sql, /star_shield_activated/);
-  assert.match(sql, /p12_hold_until/);
-  assert.match(sql, /submit_final_code_secure/);
-  assert.match(sql, /activate_star_shield_secure/);
-  assert.match(sql, /game_state = 'COMPLETED'/);
-  assert.match(sql, /where id = true\s+and game_state = 'ACTIVE'\s+and game_status = 'ACTIVE'\s+and ended_by is null/);
-});
+  const events = [...config.matchAll(
+    /\{ id: "(E\d{2})", time: (\d+), visibility: "(PUBLIC|PRIVATE)"[\s\S]*?publicClueIds: \[([^\]]*)\]/g,
+  )].map(([, id, minute, visibility, clueSource]) => ({
+    id,
+    minute: Number(minute),
+    visibility,
+    clues: [...clueSource.matchAll(/"(C\d{2})"/g)].map(([, clue]) => clue),
+  }));
+  assert.equal(events.length, 18);
+  assert.deepEqual(events.map(({ minute }) => minute), expectedMinutes);
+  assert.equal(events.find(({ id }) => id === "E14")?.visibility, "PUBLIC");
+  assert.deepEqual(events.find(({ id }) => id === "E14")?.clues, ["C51"]);
+  assert.deepEqual(events.find(({ id }) => id === "E09")?.clues, ["C14", "C29", "C39", "C40", "C41", "C50"]);
+  assert.deepEqual(events.find(({ id }) => id === "E13")?.clues, ["C10", "C48", "C49", "C53"]);
+  assert.deepEqual(events.find(({ id }) => id === "E16")?.clues, ["C52"]);
+  assert.equal(events.find(({ id }) => id === "E18")?.minute, 75);
 
-test("final-code and STAR SHIELD secrets remain server-only environment variables", async () => {
-  const routeFiles = [
-    "../src/app/api/final-code/route.ts",
-    "../src/app/api/star-shield/route.ts",
+  const publicClues = events
+    .filter(({ visibility }) => visibility === "PUBLIC")
+    .flatMap(({ clues }) => clues);
+  const expectedClues = [
+    ...Array.from({ length: 30 }, (_, index) => `C${String(index + 1).padStart(2, "0")}`),
+    ...Array.from({ length: 18 }, (_, index) => `C${String(index + 32).padStart(2, "0")}`),
+    "C50",
+    "C51",
+    "C52",
+    "C53",
   ];
-  for (const routeFile of routeFiles) {
-    const source = await readFile(new URL(routeFile, import.meta.url), "utf8");
-    assert.doesNotMatch(source, /NEXT_PUBLIC_/);
-  }
-
-  const publicState = await readFile(
-    new URL("../src/app/api/public-state/route.ts", import.meta.url),
-    "utf8",
-  );
-  assert.doesNotMatch(publicState, /P12_EXPECTED_CODE|X12_EXPECTED_CODE|STAR_SHIELD_EXPECTED_CODE|12\/16-KW2347|HTW-KEEP|EVERGREEN04-STAR/);
+  assert.equal(publicClues.length, 52);
+  assert.deepEqual([...new Set(publicClues)].sort(), expectedClues.sort());
+  assert.doesNotMatch(config, /C31/);
+  assert.match(config, /C50: "At least one embedded operative is among the Star Squad assignments\."/);
+  assert.match(config, /C51: "A second independent embedded credential is confirmed\."/);
+  assert.match(evidenceRoute, /getPlayerAccount\(\)/);
+  assert.match(evidenceRoute, /event\.visibility === "PUBLIC"/);
+  assert.doesNotMatch(evidenceRoute, /department/i);
+  assert.doesNotMatch(`${evidencePage}\n${statusBoard}\n${eventsPage}`, /public_event_feed|postgres_changes/);
 });
 
-test("event schedule English titles match the database's canonical event titles", async () => {
-  const [schedule, migration] = await Promise.all([
-    readFile(new URL("../src/utils/game/event-schedule.ts", import.meta.url), "utf8"),
-    readFile(
-      new URL(
-        "../supabase/migrations/20261208110000_official_timeline_status_system.sql",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
+test("the V6 archive contains all 52 public IDs and C31 stays private", async () => {
+  const [config, evidenceRoute, constants] = await Promise.all([
+    read("../src/utils/game/public-event-config.ts"),
+    read("../src/app/api/evidence/route.ts"),
+    read("../src/utils/game/constants.ts"),
   ]);
-  const scheduleBlock = schedule.match(
-    /export const EVENT_TITLES_EN = \{([\s\S]*?)\} as const;/,
-  )?.[1];
-  assert.ok(scheduleBlock, "event schedule title map is present");
 
-  const scheduleTitles = Object.fromEntries(
-    [...scheduleBlock.matchAll(/\b(E\d{2}): "([^"]+)"/g)].map(([, code, title]) => [
-      code,
-      title,
-    ]),
-  );
-  const databaseTitles = Object.fromEntries(
-    [...migration.matchAll(/when '(E\d{2})' then '((?:[^']|'')*)'/g)].map(
-      ([, code, title]) => [code, title.replaceAll("''", "'")],
-    ),
-  );
-
-  assert.equal(Object.keys(scheduleTitles).length, 18);
-  assert.deepEqual(scheduleTitles, databaseTitles);
+  assert.match(config, /PUBLIC_CLUE_IDS/);
+  assert.match(evidenceRoute, /PUBLIC_CLUE_IDS\.includes/);
+  assert.doesNotMatch(evidenceRoute, /C31/);
+  assert.doesNotMatch(config, /C31/);
+  assert.match(constants, /MORSE_WARNING_SECONDS = 12 \* 60/);
+  assert.match(constants, /MORSE_SIGNAL_RELEASE_SECONDS = 12 \* 60 \+ 30/);
+  assert.match(constants, /MORSE_TEXT_FALLBACK_SECONDS = 12 \* 60 \+ 50/);
 });
 
-test("the overview hides the MORSE-S1 label without removing its signal indicator", async () => {
-  const [statusBoard, redIndicator] = await Promise.all([
-    readFile(new URL("../src/components/StatusBoard.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/RedIndicator.tsx", import.meta.url), "utf8"),
+test("the public directory uses the four specified department bases", async () => {
+  const [directory, staffGuide] = await Promise.all([
+    read("../src/components/DepartmentDirectory.tsx"),
+    read("../src/utils/game/staff-event-guide.ts"),
   ]);
-  const compactSection = statusBoard.split("if (compact) {")[1]?.split(
-    '<div className="page-shell">',
-  )[0];
+  assert.equal((directory.match(/players: 5/g) ?? []).length, 4);
+  assert.match(directory, /20 players · four departments of five/);
+  assert.match(directory, /location: "B04"/);
+  assert.match(directory, /location: "B07"/);
+  assert.match(directory, /location: "Welcome Centre \(1F\)"/);
+  assert.match(directory, /location: "Second Floor — Bridge Area"/);
+  assert.match(directory, /Room 215 is not a fifth department/);
+  assert.match(directory, /Keep walking routes, stairs and exits clear/);
+  assert.match(staffGuide, /privately deliver a separate C31 copy to X1 and X2/);
+  assert.match(staffGuide, /90 seconds to choose STAY, DEFECT or NEUTRAL/);
+});
 
-  assert.ok(compactSection, "compact overview section is present");
-  assert.doesNotMatch(compactSection, /MORSE-S1/);
-  assert.match(compactSection, /<RedIndicator/);
-  assert.match(compactSection, /showPendingMessage=\{false\}/);
-  assert.match(redIndicator, /showPendingMessage && morseWarning && !released/);
+test("corrected public clue references do not reveal retired or private values", async () => {
+  const [config, evidenceRoute, eventRoute, stateRoute] = await Promise.all([
+    read("../src/utils/game/public-event-config.ts"),
+    read("../src/app/api/evidence/route.ts"),
+    read("../src/app/api/events/route.ts"),
+    read("../src/app/api/public-state/route.ts"),
+  ]);
+
+  assert.match(config, /C10: "H-001 index record identifies H-001 and EP-MUT-005 only\."/);
+  assert.doesNotMatch(config, /H0011218/);
+  assert.match(config, /C24: "Star Tag front: EVG-04 only\."/);
+  assert.doesNotMatch(config, /C24[^,\n]*H-001/);
+  assert.match(config, /C46: "The public record exposes the metadata format only; it contains no answer values\."/);
+  assert.match(evidenceRoute, /C37\/C38 must validate its mirror checksum/);
+  assert.doesNotMatch(`${eventRoute}\n${stateRoute}`, /C31/);
+  assert.doesNotMatch(`${eventRoute}\n${stateRoute}`, /STAR SHIELD|Insider route|X12 disabled|P12|HTW-KEEP|KW2347/);
+});
+
+test("final codes and MIRROR RESTORE use serialized server-only transitions", async () => {
+  const [migration, finalRoute, shieldRoute, publicState] = await Promise.all([
+    read("../supabase/migrations/20261216060000_project_evergreen_v2_canonical.sql"),
+    read("../src/app/api/final-code/route.ts"),
+    read("../src/app/api/mirror-restore/route.ts"),
+    read("../src/app/api/public-state/route.ts"),
+  ]);
+  const finalCode = extractFunction(migration, "submit_final_code_secure");
+  const x2Decision = extractFunction(migration, "submit_x2_decision");
+  const shield = extractFunction(migration, "activate_mirror_restore_secure");
+  const hold = extractFunction(migration, "activate_system_hold_secure");
+  const deadline = extractFunction(migration, "complete_game_if_elapsed");
+
+  assert.ok(finalCode.indexOf("for update") < finalCode.indexOf("from public.secret_role_assignments"));
+  assert.match(finalCode, /secret_role is null\s+or secret_role not in \('X1', 'X2'\)/);
+  assert.match(finalCode, /board\.x2_choice is distinct from 'STAY'/);
+  assert.match(finalCode, /board\.insider_route_enabled is not true/);
+  assert.match(finalCode, /board\.mirror_restore_active is true/);
+  assert.match(finalCode, /board\.p12_hold_until > operation_timestamp/);
+  assert.match(finalCode, /perform public\.complete_game_if_elapsed\(\)/);
+  assert.match(finalCode, /accepted_code_type = p_code_type/);
+
+  assert.match(shield, /elapsed < 2400/);
+  assert.match(shield, /mirror_restore_authorized is not true/);
+  assert.match(shield, /secret_role is not null/);
+  assert.match(shield, /mirror_restore_active = true/);
+  assert.match(shield, /insider_route_disabled = true/);
+  assert.match(shield, /insider_route_enabled = false/);
+  assert.match(shield, /system_hold_enabled = false/);
+  assert.match(shield, /p12_hold_until = null/);
+  assert.doesNotMatch(shield, /timer_started_at\s*=/);
+  assert.doesNotMatch(shield, /ended_by\s*=/);
+
+  assert.match(hold, /secret_role is distinct from 'X1'/);
+  assert.match(hold, /elapsed < 3420/);
+  assert.match(hold, /elapsed >= 4200/);
+  assert.match(hold, /interval '120 seconds'/);
+  assert.match(hold, /mirror_restore_active/);
+  assert.match(deadline, /elapsed < 4500/);
+  assert.match(deadline, /ended_by = 'NO_WINNER'/);
+  assert.match(deadline, /timer_started_at = null/);
+  assert.ok(x2Decision.indexOf("for update") < x2Decision.indexOf("from public.secret_role_assignments"));
+  assert.match(x2Decision, /operation_timestamp >= decision\.deadline_at/);
+
+  assert.match(finalRoute, /process\.env\.P12_EXPECTED_CODE/);
+  assert.match(finalRoute, /process\.env\.X12_EXPECTED_CODE/);
+  assert.match(shieldRoute, /process\.env\.MIRROR_RESTORE_EXPECTED_CODE/);
+  assert.doesNotMatch(`${finalRoute}\n${shieldRoute}\n${publicState}`, /NEXT_PUBLIC_/);
+  assert.doesNotMatch(publicState, /P12_EXPECTED_CODE|X12_EXPECTED_CODE|MIRROR_RESTORE_EXPECTED_CODE|STAR SHIELD/);
+});
+
+test("private C31 delivery and retired report/public-release actions are isolated", async () => {
+  const [config, events, publicState, portal, migration] = await Promise.all([
+    read("../src/utils/game/public-event-config.ts"),
+    read("../src/app/api/events/route.ts"),
+    read("../src/app/api/public-state/route.ts"),
+    read("../src/app/api/secret-portal/route.ts"),
+    read("../supabase/migrations/20261216060000_project_evergreen_v2_canonical.sql"),
+  ]);
+  assert.doesNotMatch(config, /C31/);
+  assert.doesNotMatch(`${events}\n${publicState}`, /C31_PRIVATE_DOCUMENT|C31_PRIVATE_INSTRUCTIONS/);
+  assert.match(portal, /getRestrictedSession\(\)/);
+  assert.match(portal, /c31Document: deliveredAt \? C31_PRIVATE_DOCUMENT : null/);
+  assert.doesNotMatch(portal, /save_x1_report|confirm_reveal_order|C31 PUBLIC RELEASE/);
+  assert.match(migration, /drop function if exists public\.confirm_x2_reveal_order\(uuid, text\)/);
+  assert.match(migration, /revoke all on table public\.public_event_feed from public, anon, authenticated/);
+  assert.match(migration, /alter publication supabase_realtime drop table public\.public_event_feed/);
 });

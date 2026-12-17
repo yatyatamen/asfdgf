@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/utils/supabase/client";
 
 type BilingualText = { en: string; zh: string };
 
@@ -45,9 +44,6 @@ type StaffResponse = {
 };
 
 function elapsedLabel(event: EventItem) {
-  if (event.event_code === "E18" && event.release_minute === null) {
-    return "POST-GAME · AFTER T+75";
-  }
   if (event.release_minute === null) return "CONDITIONAL RELEASE";
   return `T+${String(event.release_minute).padStart(2, "0")}:00`;
 }
@@ -114,19 +110,9 @@ export function EventsTimeline() {
 
     void refresh();
     const timerId = window.setInterval(() => void refresh(), 5000);
-    const supabase = createClient();
-    const channel = supabase
-      .channel("public-event-feed")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "public_event_feed" },
-        () => void refresh(),
-      )
-      .subscribe();
     return () => {
       active = false;
       window.clearInterval(timerId);
-      void supabase.removeChannel(channel);
     };
   }, []);
 
@@ -162,7 +148,7 @@ export function EventsTimeline() {
         <div>
           <span className="section-label">PUBLIC RELEASE LOG</span>
           <h2>Event timeline</h2>
-          <p>Player details appear only after release. Authorized E14/E16 updates appear as they are published.</p>
+          <p>Player details appear at their scheduled release. E14 is a private delivery and does not appear in the public event feed.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -199,9 +185,7 @@ export function EventsTimeline() {
             const clueIds = event.clueIds;
             const status = event.conditional
               ? "CONDITIONAL UPDATE"
-              : event.event_code === "E18"
-                ? "POST-GAME RELEASED"
-                : "RELEASED";
+              : "RELEASED";
             return (
               <li className="event-grid-item" key={`${event.event_code ?? "update"}-${index}`}>
                 <article className={`event-card panel${latest ? " is-latest" : ""}`}>
@@ -256,7 +240,7 @@ export function EventsTimeline() {
                   </details>
 
                   <div className="event-card-status">
-                    <span className={`status-badge ${event.conditional ? "warning" : event.event_code === "E18" ? "completed" : "released"}`}>
+                    <span className={`status-badge ${event.conditional ? "warning" : "released"}`}>
                       {status}
                     </span>
                     {latest && <span className="event-card-latest">LATEST RELEASE</span>}

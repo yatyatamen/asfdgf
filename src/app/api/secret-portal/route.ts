@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { GAME_DURATION_SECONDS } from "@/utils/game/constants";
 import { X1_MISSIONS, X1_PRIVATE_BRIEFING, X2_IDENTITY_REVELATION, X2_TASKS, C31_PRIVATE_DOCUMENT } from "@/utils/game/secret-role-content";
 import { getRestrictedSession } from "@/utils/game/restricted-session";
 
@@ -45,7 +46,6 @@ export async function GET() {
     statusResult,
     verificationsResult,
     messagesResult,
-    reportResult,
     missionResult,
     actionsResult,
     deliveryResult,
@@ -62,8 +62,6 @@ export async function GET() {
       .eq("game_started_at", gameStartedAt).order("verified_at"),
     admin.from("secret_role_messages").select("id, message_en, message_zh, created_at")
       .eq("game_started_at", gameStartedAt).eq("secret_role", role).order("created_at", { ascending: false }),
-    admin.from("x1_personal_reports").select("report, updated_at")
-      .eq("game_started_at", gameStartedAt).eq("user_id", player.user.id).maybeSingle(),
     admin.from("x1_mission_records").select("mission_id, completed_at")
       .eq("game_started_at", gameStartedAt).eq("user_id", player.user.id),
     admin.from("x1_action_history").select("action, created_at")
@@ -78,7 +76,6 @@ export async function GET() {
     statusResult.error,
     verificationsResult.error,
     messagesResult.error,
-    reportResult.error,
     missionResult.error,
     actionsResult.error,
     deliveryResult.error,
@@ -104,6 +101,7 @@ export async function GET() {
           classification: "HIGHLY RESTRICTED",
           briefing: X1_PRIVATE_BRIEFING,
         },
+        c31Document: C31_PRIVATE_DOCUMENT,
         knownTarget: {
           playerId: assignment.x2_player_id,
           department: assignment.x2_department,
@@ -122,7 +120,6 @@ export async function GET() {
         })),
         executiveMirror: mirrors,
         messages: privateMessages,
-        personalReport: reportResult.data,
         actionHistory: actionsResult.data ?? [],
         elapsedSeconds: runtime.elapsedSeconds,
       },
@@ -207,6 +204,13 @@ export async function POST(request: Request) {
   if (!gameStartedAt || !session.privateInstructionsDelivered) {
     return errorResponse("Restricted role actions are not available yet.", 409);
   }
+  if (
+    runtime.gameState !== "ACTIVE" ||
+    runtime.elapsedSeconds >= GAME_DURATION_SECONDS ||
+    runtime.board.ended_by !== null
+  ) {
+    return errorResponse("The game has ended; no further role actions are accepted.", 409);
+  }
   if (body.action === "submit_x2_task") {
     if (
       role !== "X2" ||
@@ -240,43 +244,6 @@ export async function POST(request: Request) {
     });
     if (error) return errorResponse(error.message || "X2 decision could not be saved.", 409);
     return NextResponse.json({ ok: true, data }, { headers: { "Cache-Control": "no-store" } });
-  }
-
-  if (body.action === "confirm_reveal_order") {
-    if (
-      role !== "X2" ||
-      body.confirmation !== "CONFIRM C31 PUBLIC RELEASE"
-    ) {
-      return errorResponse("Invalid REVEAL ORDER confirmation.", 403);
-    }
-    const { data, error } = await admin.rpc("confirm_x2_reveal_order", {
-      p_user_id: player.user.id,
-      p_confirmation: body.confirmation,
-    });
-    if (error) return errorResponse(error.message || "REVEAL ORDER could not be confirmed.", 409);
-    return NextResponse.json({ ok: true, confirmedAt: data }, { headers: { "Cache-Control": "no-store" } });
-  }
-
-  if (body.action === "save_x1_report") {
-    if (role !== "X1" || typeof body.report !== "string" || !body.report.trim() || body.report.length > 2000) {
-      return errorResponse("Enter a valid private X1 status report.", 403);
-    }
-    const { error } = await admin.from("x1_personal_reports").upsert(
-      {
-        game_started_at: gameStartedAt,
-        user_id: player.user.id,
-        report: body.report.trim(),
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "game_started_at,user_id" },
-    );
-    if (error) return errorResponse("Private X1 report could not be saved.", 503);
-    await admin.from("private_workflow_audit").insert({
-      game_started_at: gameStartedAt,
-      actor_id: player.user.id,
-      action: "x1_private_report_saved",
-    });
-    return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   }
 
   if (body.action === "complete_x1_mission") {

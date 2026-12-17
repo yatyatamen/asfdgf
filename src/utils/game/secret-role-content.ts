@@ -31,13 +31,11 @@ export const X1_PRIVATE_BRIEFING = {
 } as const;
 
 export const X1_MISSIONS = [
-  { id: "T00-15", title: "Situation Status Report", start: 0, end: 15 },
-  { id: "T15-30", title: "Unverified Interpretation", start: 15, end: 30 },
-  { id: "T30-45", title: "Optional Evidence Delay", start: 30, end: 45 },
-  { id: "T45-55", title: "Executive Control Argument", start: 45, end: 55 },
-  { id: "T55-70", title: "Prepare for Kevin's Order", start: 55, end: 70 },
-  { id: "T70-85", title: "Controlled Handover Position", start: 70, end: 85 },
-  { id: "T85-90", title: "Final Vote", start: 85, end: 90 },
+  { id: "T00-15", title: "Evidence Source Review", start: 0, end: 15 },
+  { id: "T15-30", title: "Timeline Cross-check", start: 15, end: 30 },
+  { id: "T30-45", title: "Interpretation Limits", start: 30, end: 45 },
+  { id: "T45-55", title: "Custody Options Review", start: 45, end: 55 },
+  { id: "T55-70", title: "Final Authorization Readiness", start: 55, end: 70 },
 ] as const;
 
 export const X2_TASKS = {
@@ -65,7 +63,7 @@ export const X2_TASKS = {
 } as const;
 
 export const X2_IDENTITY_REVELATION =
-  "You have unknowingly been part of an internal operation connected to Kevin. Your three earlier investigation reports were mirrored to Executive Control and used to monitor the investigation. You must now decide whether to continue, remain neutral or defect. The full C31 document remains confidential.";
+  "Your earlier investigation records were mirrored to Executive Control. You must now choose whether to continue cooperating, remain neutral or defect. This is a fictional record-custody decision, not a finding about any person's real-world actions. The full C31 document remains confidential.";
 
 export const C31_PRIVATE_DOCUMENT = {
   date: "2026-12-18",

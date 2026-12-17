@@ -25,8 +25,8 @@ set x2_choice = case
     end,
     ending = case
       when ended_by = 'STAR_SQUAD' then 'STAR_SQUAD'
-      when ended_by = 'HTW_INSIDERS' then 'INSIDERS'
-      when ended_by = 'NO_ONE' then 'NO_WINNER'
+      when ended_by = 'INSIDERS' then 'INSIDERS'
+      when ended_by = 'NO_WINNER' then 'NO_WINNER'
       else null
     end,
     accepted_at = coalesce(accepted_at, ended_at);
@@ -88,7 +88,7 @@ begin
     new.game_status := 'STOPPED';
   elsif new.game_state = 'COMPLETED' and new.ended_by is null then
     new.game_status := 'ENDED';
-    new.ended_by := 'NO_ONE';
+    new.ended_by := 'NO_WINNER';
     new.ending := 'NO_WINNER';
   elsif new.game_state = 'COMPLETED' then
     new.game_status := 'ENDED';
@@ -278,7 +278,7 @@ begin
        or board.star_shield_activated then
       return jsonb_build_object('accepted', false, 'error', 'NO_MATCH');
     end if;
-    winner := 'HTW_INSIDERS';
+    winner := 'INSIDERS';
   end if;
 
   update public.game_board
@@ -486,7 +486,7 @@ begin
   update public.game_board
   set game_state = 'COMPLETED',
       game_status = 'ENDED',
-      ended_by = 'NO_ONE',
+      ended_by = 'NO_WINNER',
       ending = 'NO_WINNER',
       accepted_code_type = null,
       ended_at = operation_timestamp,
@@ -507,7 +507,7 @@ begin
 
   insert into public.p12_terminal_log
     (occurred_at, action, result, action_source)
-  values (operation_timestamp, 'game_deadline_reached', 'NO_ONE', 'system');
+  values (operation_timestamp, 'game_deadline_reached', 'NO_WINNER', 'system');
   return true;
 end;
 $$;
@@ -560,7 +560,7 @@ begin
     return jsonb_build_object('accepted', false, 'error', 'NO_MATCH');
   end if;
 
-  winner := case when p_code_type = 'P12' then 'STAR_SQUAD' else 'HTW_INSIDERS' end;
+  winner := case when p_code_type = 'P12' then 'STAR_SQUAD' else 'INSIDERS' end;
   update public.game_board
   set game_state = 'COMPLETED',
       game_status = 'ENDED',

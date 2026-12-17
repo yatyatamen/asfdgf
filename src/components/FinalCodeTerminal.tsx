@@ -12,7 +12,7 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
   const [loading, setLoading] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
-  const [ending, setEnding] = useState<"STAR_SQUAD" | "HTW_INSIDERS" | null>(null);
+  const [ending, setEnding] = useState<"STAR_SQUAD" | "INSIDERS" | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -54,7 +54,7 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
         succeeded?: boolean;
         message?: string;
         error?: string;
-        ending?: "STAR_SQUAD" | "HTW_INSIDERS";
+        ending?: "STAR_SQUAD" | "INSIDERS";
         open?: boolean;
         gameEnded?: boolean;
       };
@@ -89,13 +89,13 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
           >
             <span className="authorization-success-brand">PROJECT EVERGREEN</span>
             <span className="authorization-success-status">
-              {ending === "HTW_INSIDERS" ? "EXECUTIVE AUTHORIZATION ACCEPTED" : "AUTHORIZATION ACCEPTED"}
+              {ending === "INSIDERS" ? "EXECUTIVE AUTHORIZATION ACCEPTED" : "AUTHORIZATION ACCEPTED"}
             </span>
             <h1 id="authorization-success-title">
-              {ending === "HTW_INSIDERS" ? "H-001 RETAINED" : "H-001 RECOVERY COMPLETE"}
+              {ending === "INSIDERS" ? "H-001 RETAINED" : "H-001 RECOVERY COMPLETE"}
             </h1>
             <h2>
-              {ending === "HTW_INSIDERS" ? "HTW / INSIDERS WIN" : "STAR SQUAD SUCCESS"}
+              {ending === "INSIDERS" ? "INSIDERS WIN" : "STAR SQUAD SUCCESS"}
             </h2>
             <button
               autoFocus
@@ -133,18 +133,18 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
         </div>
         {authorized ? (
           <p className="compact-final-code-response" role="status">
-            {ending === "HTW_INSIDERS" ? "HTW / INSIDERS WIN" : "STAR SQUAD SUCCESS"}
+            {ending === "INSIDERS" ? "INSIDERS WIN" : "STAR SQUAD SUCCESS"}
           </p>
         ) : availability === "open" ? (
           <form className="compact-final-code-form" onSubmit={submit}>
-            <label className="sr-only" htmlFor="final-code-compact">Final authorization code</label>
+            <label className="sr-only" htmlFor="final-code-compact">RECOVERY / AUTHORIZATION CODE</label>
             <input
               autoComplete="off"
               disabled={loading}
               id="final-code-compact"
               maxLength={200}
               onChange={(event) => setCode(event.target.value)}
-              placeholder="ENTER FINAL CODE"
+              placeholder="RECOVERY / AUTHORIZATION CODE"
               required
               value={code}
             />
@@ -168,9 +168,9 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
       <div className="page-shell">
         <header className="page-heading">
           <div>
-            <span className="section-label">FINAL AUTHORIZATION</span>
-            <h2>H-001 FINAL AUTHORIZATION</h2>
-            <p>Enter your team&apos;s final authorization code.</p>
+            <span className="section-label">RECOVERY / AUTHORIZATION</span>
+            <h2>RECOVERY / AUTHORIZATION CODE</h2>
+            <p>Enter the recovery or authorization code.</p>
           </div>
           <span className={`status-badge ${availability === "open" ? "warning" : "locked"}`}>
             {availability === "open" ? "INPUT ENABLED" : availability === "ended" ? "GAME ENDED" : availability === "unavailable" ? "SYSTEM UNAVAILABLE" : "LOCKED"}
@@ -185,13 +185,13 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
           {authorized ? (
             <div className="terminal-state">
               <span className="eyebrow">
-                {ending === "HTW_INSIDERS" ? "EXECUTIVE AUTHORIZATION ACCEPTED" : "AUTHORIZATION ACCEPTED"}
+                {ending === "INSIDERS" ? "EXECUTIVE AUTHORIZATION ACCEPTED" : "AUTHORIZATION ACCEPTED"}
               </span>
               <h2>
-                {ending === "HTW_INSIDERS" ? "HTW / INSIDERS WIN" : "STAR SQUAD SUCCESS"}
+                {ending === "INSIDERS" ? "INSIDERS WIN" : "STAR SQUAD SUCCESS"}
               </h2>
               <p>
-                {ending === "HTW_INSIDERS"
+                {ending === "INSIDERS"
                   ? "The executive custody order has been accepted before the independent recovery authorization. HTW keeps control of the surviving H-001 index."
                   : "The original H-001 index has been authenticated. The independent recovery protocol is now authorized. HTW Executive Control has lost the ability to quietly replace the surviving record."}
               </p>
@@ -206,14 +206,14 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
                 </div>
               </div>
               <form className="authorization-form" onSubmit={submit}>
-                <label className="sr-only" htmlFor="final-code">Final authorization code</label>
+                <label className="sr-only" htmlFor="final-code">RECOVERY / AUTHORIZATION CODE</label>
                 <input
                   autoComplete="off"
                   disabled={loading}
                   id="final-code"
                   maxLength={200}
                   onChange={(event) => setCode(event.target.value)}
-                  placeholder="ENTER AUTHORIZATION"
+                  placeholder="RECOVERY / AUTHORIZATION CODE"
                   required
                   value={code}
                 />
@@ -252,13 +252,13 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
             </p>
           )}
           <div className="terminal-footer">
-            <span>NO PLAYER BALLOT OR ENDING DECISION IS RECORDED HERE</span>
-            <span>H-001 AUTHORIZATION ONLY</span>
+            <span>FINAL CODE ACCEPTANCE ENDS THE GAME</span>
+            <span>P12 / X12 ONLY</span>
           </div>
         </section>
 
         <p className="panel-copy final-code-note">
-          This terminal accepts the configured final authorization only and records the result for Guardian review. Paper-only checks remain Guardian-managed.
+          A valid P12 or X12 acceptance ends the game immediately. The server records the immutable result and stops the game timer.
         </p>
       </div>
       {successDialog}

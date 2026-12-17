@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -17,9 +17,25 @@ const guardianNavigation = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [language, setLanguage] = useState<"en" | "zh-Hant">(() => {
+    if (typeof window === "undefined") return "en";
+    return window.localStorage.getItem("evergreen-language") === "zh-Hant"
+      ? "zh-Hant"
+      : "en";
+  });
   const guardianLogin = pathname === "/login";
   const guardianAdmin = pathname === "/admin";
   const currentNavigation = guardianAdmin ? guardianNavigation : navigation;
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  function changeLanguage(nextLanguage: "en" | "zh-Hant") {
+    window.localStorage.setItem("evergreen-language", nextLanguage);
+    document.documentElement.lang = nextLanguage;
+    setLanguage(nextLanguage);
+  }
 
   if (guardianLogin) return <div className="guardian-workspace">{children}</div>;
   if (pathname === "/projector") return <div className="projector-shell-host">{children}</div>;
@@ -43,6 +59,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           type="button"
         >
           {menuOpen ? "CLOSE" : "MENU"}
+        </button>
+        <button
+          aria-label="Switch language"
+          className="language-switch"
+          onClick={() => changeLanguage(language === "en" ? "zh-Hant" : "en")}
+          type="button"
+        >
+          {language === "en" ? "繁中" : "EN"}
         </button>
       </header>
 

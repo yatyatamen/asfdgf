@@ -13,12 +13,13 @@ export async function GET() {
     const runtime = await getGameRuntime();
     const gameEnded = runtime.board.ended_by !== null || runtime.gameState === "COMPLETED";
     const starSquadWon = runtime.board.ended_by === "STAR_SQUAD";
-    const insidersWon = runtime.board.ended_by === "HTW_INSIDERS";
-    const noOneWon = runtime.board.ended_by === "NO_ONE";
+    const insidersWon = runtime.board.ended_by === "INSIDERS";
+    const noOneWon = runtime.board.ended_by === "NO_WINNER";
 
-    const released = PUBLIC_EVENT_CONFIG.filter((event) =>
-      runtime.elapsedSeconds >= event.time * 60 &&
-      (!gameEnded || event.time <= 57),
+    const released = PUBLIC_EVENT_CONFIG.filter(
+      (event) =>
+        event.visibility === "PUBLIC" &&
+        runtime.elapsedSeconds >= event.time * 60,
     );
     const latest = released.at(-1) ?? null;
 
@@ -60,10 +61,6 @@ export async function GET() {
               ? GAME_DURATION_SECONDS
               : runtime.remainingSeconds,
         },
-        starShieldActivated: Boolean(runtime.board.star_shield_activated),
-        investigationContinues:
-          Boolean(runtime.board.star_shield_activated) &&
-          !gameEnded,
         finalCodeOpen:
           !gameEnded &&
           runtime.elapsedSeconds >= FINAL_CODE_RELEASE_SECONDS &&
@@ -90,16 +87,16 @@ export async function GET() {
             ? {
                 titleEn: "EXECUTIVE AUTHORIZATION ACCEPTED",
                 titleZh: "H-001 RETAINED",
-                result: "HTW / INSIDERS WIN",
-                bodyEn: "HTW / INSIDERS WIN",
+                result: "INSIDERS WIN",
+                bodyEn: "INSIDERS WIN",
                 bodyZh: "The executive custody order has been accepted before the independent recovery authorization. HTW keeps control of the surviving H-001 index.",
               }
             : noOneWon
               ? {
                   titleEn: "RECOVERY NOT COMPLETED",
                   titleZh: "NO AUTHORIZATION ACCEPTED",
-                  result: "NO ONE WINS",
-                  bodyEn: "NO ONE WINS",
+                  result: "NO_WINNER",
+                  bodyEn: "NO_WINNER",
                   bodyZh: "Neither side completed its authorization before the deadline. The future of the surviving records remains unresolved.",
                 }
               : null,

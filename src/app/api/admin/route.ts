@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 import { getGuardianUser } from "@/utils/supabase/guardian";
 import { createAdminClient } from "@/utils/supabase/admin";
-import { recommendEnding } from "@/utils/game/ending";
 import {
-  FINAL_CODE_RELEASE_SECONDS,
-  GAME_DURATION_SECONDS,
-  MORSE_SIGNAL_RELEASE_SECONDS,
   getGameRuntime,
 } from "@/utils/game/runtime";
 import {
@@ -24,7 +20,6 @@ import {
   STATUS_VARIABLES,
 } from "@/utils/game/status-variables";
 
-type VoteTally = { A: number; B: number; C: number };
 type EventAnnouncement = {
   event_code: string | null;
   release_minute: number | null;
@@ -38,10 +33,6 @@ type EventAnnouncement = {
 
 function errorResponse(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
-}
-
-function isInteger(value: unknown, min: number, max: number): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
 }
 
 function validText(value: unknown, maxLength: number): value is string {
@@ -61,7 +52,7 @@ function hasPreparedEventSchedule(events: EventAnnouncement[] | null) {
         validText(event.body_zh, 5000) &&
         hasStructuredAnnouncement(event.body_en, "en") &&
         hasStructuredAnnouncement(event.body_zh, "zh"),
-    ).length === 18
+    ).length === 17
   );
 }
 
@@ -104,7 +95,7 @@ async function prepareCanonicalEventSchedule(
         body_en: formatPublicEventBody(eventCode, "en"),
         body_zh: formatPublicEventBody(eventCode, "zh"),
         scheduled_at: new Date(
-          scheduledAtBase + (guide.releaseMinute ?? GAME_DURATION_SECONDS / 60 + 1) * 60_000,
+          scheduledAtBase + guide.releaseMinute * 60_000,
         ).toISOString(),
         published_at: null,
         released_at: null,
@@ -121,17 +112,6 @@ async function prepareCanonicalEventSchedule(
   );
 
   return results.find((result) => result.error)?.error ?? null;
-}
-
-function validTally(value: unknown): value is VoteTally {
-  if (!value || typeof value !== "object") return false;
-  const tally = value as Record<string, unknown>;
-  return (
-    isInteger(tally.A, 0, 20) &&
-    isInteger(tally.B, 0, 20) &&
-    isInteger(tally.C, 0, 20) &&
-    tally.A + tally.B + tally.C === 20
-  );
 }
 
 async function writeAudit(
@@ -153,22 +133,12 @@ export async function GET() {
   if (!guardian) return errorResponse("Guardian access required.", 401);
 
   const runtime = await getGameRuntime();
-  const { data: morseSetting, error: morseSettingError } = runtime.board.game_started_at
-    ? await runtime.admin
-        .from("morse_signal_controls")
-        .select("start_seconds")
-        .eq("game_started_at", runtime.board.game_started_at)
-        .maybeSingle()
-    : { data: null, error: null };
-  if (morseSettingError) return errorResponse("MORSE-S1 controls could not be loaded.", 503);
 
   return NextResponse.json(
     {
       board: {
         game_state: runtime.gameState,
         elapsed_seconds: runtime.elapsedSeconds,
-        morse_signal_start_seconds:
-          morseSetting?.start_seconds ?? MORSE_SIGNAL_RELEASE_SECONDS,
       },
     },
     { headers: { "Cache-Control": "no-store" } },
@@ -279,55 +249,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, result: data });
   }
 
-  if (body.action === "seek_operation_time") {
-    if (!isInteger(body.elapsedSeconds, 0, GAME_DURATION_SECONDS)) {
-      return errorResponse("Choose an operation time between T+00:00 and T+75:00.");
-    }
-    if (
-      !board.game_started_at ||
-      (runtime.gameState !== "ACTIVE" && runtime.gameState !== "PAUSED")
-    ) {
-      return errorResponse("Operation time can only be advanced during an active or paused operation.", 409);
-    }
-
-    const { data, error } = await admin.rpc("guardian_seek_operation_time", {
-      p_elapsed_seconds: body.elapsedSeconds,
-    });
-    if (error) return errorResponse(error.message || "Operation time could not be changed.", 409);
-    await writeAudit(admin, guardian.id, "operation_time_advanced", {
-      fromSeconds: runtime.elapsedSeconds,
-      toSeconds: body.elapsedSeconds,
-    });
-    return NextResponse.json({ ok: true, elapsedSeconds: data });
-  }
-
-  if (body.action === "seek_morse_signal") {
-    if (!isInteger(body.startSeconds, 0, GAME_DURATION_SECONDS)) {
-      return errorResponse("Choose a MORSE-S1 start time between T+00:00 and T+75:00.");
-    }
-    if (
-      !board.game_started_at ||
-      (runtime.gameState !== "ACTIVE" && runtime.gameState !== "PAUSED")
-    ) {
-      return errorResponse("MORSE-S1 can only be moved during an active or paused operation.", 409);
-    }
-
-    const { error } = await admin.from("morse_signal_controls").upsert(
-      {
-        game_started_at: board.game_started_at,
-        start_seconds: body.startSeconds,
-        updated_by: guardian.id,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "game_started_at" },
-    );
-    if (error) return errorResponse("MORSE-S1 start time could not be updated.", 503);
-    await writeAudit(admin, guardian.id, "morse_signal_seeked", {
-      startSeconds: body.startSeconds,
-    });
-    return NextResponse.json({ ok: true, startSeconds: body.startSeconds });
-  }
-
   if (body.action === "update_status") {
     const statuses = body.statuses;
     if (!statuses || typeof statuses !== "object" || Array.isArray(statuses)) {
@@ -388,19 +309,6 @@ export async function POST(request: Request) {
     );
   }
 
-  if (body.action === "release_event") {
-    if (!isEventCode(body.eventCode) || !validText(body.reason, 300)) {
-      return errorResponse("Choose a canonical event and provide a release reason.");
-    }
-    const { data: releasedAt, error } = await admin.rpc("guardian_manual_release_event", {
-      p_event_code: body.eventCode,
-      p_guardian_id: guardian.id,
-      p_reason: body.reason.trim(),
-    });
-    if (error) return errorResponse(error.message || "Event could not be released.", 409);
-    return NextResponse.json({ ok: true, releasedAt });
-  }
-
   if (body.action === "complete_timeline_action") {
     const actionCode = body.actionCode;
     if (
@@ -457,7 +365,7 @@ export async function POST(request: Request) {
       return errorResponse("A released event cannot be edited.", 409);
     }
 
-    const scheduleOffset = (canonicalReleaseMinute ?? GAME_DURATION_SECONDS / 60 + 1) * 60_000;
+    const scheduleOffset = canonicalReleaseMinute * 60_000;
     const scheduledAt = board.game_started_at
       ? new Date(Date.parse(board.game_started_at) + scheduleOffset).toISOString()
       : new Date(Date.now() + scheduleOffset).toISOString();
@@ -509,35 +417,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  if (body.action === "set_clue_release") {
-    if (
-      typeof body.clueCode !== "string" ||
-      !/^C(0[1-9]|[1-3][0-9]|4[0-7])$/.test(body.clueCode) ||
-      body.clueCode === "C31" ||
-      typeof body.released !== "boolean"
-    ) {
-      return errorResponse("Choose an eligible public clue ID.");
-    }
-
-    const query = body.released
-      ? admin
-          .from("released_public_clue_ids")
-          .upsert(
-            { clue_code: body.clueCode, released_by: guardian.id },
-            { onConflict: "clue_code" },
-          )
-      : admin
-          .from("released_public_clue_ids")
-          .delete()
-          .eq("clue_code", body.clueCode);
-    const { error } = await query;
-    if (error) return errorResponse("Released clue ID could not be updated.", 503);
-    await writeAudit(admin, guardian.id, body.released ? "clue_id_released" : "clue_id_unreleased", {
-      clueCode: body.clueCode,
-    });
-    return NextResponse.json({ ok: true });
-  }
-
   if (body.action === "set_shared_clues") {
     if (typeof body.enabled !== "boolean") return errorResponse("Shared Clues state is required.");
     const { error } = await admin
@@ -546,35 +425,6 @@ export async function POST(request: Request) {
       .eq("id", true);
     if (error) return errorResponse("Shared Clues access could not be updated.", 503);
     await writeAudit(admin, guardian.id, body.enabled ? "shared_clues_opened" : "shared_clues_closed");
-    return NextResponse.json({ ok: true });
-  }
-
-  if (body.action === "set_final_code_enabled") {
-    if (typeof body.enabled !== "boolean") {
-      return errorResponse("Final Code enablement state is required.");
-    }
-    if (
-      body.enabled &&
-      (!board.game_started_at ||
-        !["ACTIVE", "PAUSED", "COMPLETED"].includes(runtime.gameState) ||
-        runtime.elapsedSeconds < FINAL_CODE_RELEASE_SECONDS)
-    ) {
-      return errorResponse("Final Code can only be enabled at or after T+57.", 409);
-    }
-
-    const { error } = await admin
-      .from("guardian_controls")
-      .update({
-        final_code_override: body.enabled ? 1 : 0,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", true);
-    if (error) return errorResponse("Final Code enablement could not be updated.", 503);
-    await writeAudit(
-      admin,
-      guardian.id,
-      body.enabled ? "final_code_enabled" : "final_code_disabled",
-    );
     return NextResponse.json({ ok: true });
   }
 
@@ -616,121 +466,6 @@ export async function POST(request: Request) {
     if (error) return errorResponse("Warning light could not be triggered.", 503);
     await writeAudit(admin, guardian.id, "warning_light_triggered", { triggeredAt });
     return NextResponse.json({ ok: true, triggeredAt });
-  }
-
-  if (body.action === "record_outcome") {
-    if (
-      typeof body.preservationComplete !== "boolean" ||
-      !validTally(body.roundOne) ||
-      typeof body.runoffComplete !== "boolean" ||
-      (body.runoffComplete && !validTally(body.roundTwo))
-    ) {
-      return errorResponse("Record 20 physical ballots for each completed voting round.");
-    }
-
-    const completedAt = body.preservationComplete
-      ? body.preservationCompletedAtSeconds
-      : null;
-    if (
-      body.preservationComplete &&
-      (!isInteger(completedAt, 0, GAME_DURATION_SECONDS) || completedAt > runtime.elapsedSeconds)
-    ) {
-      return errorResponse("Enter a valid preservation completion time that has already occurred.");
-    }
-
-    const roundOne = body.roundOne as VoteTally;
-    const roundTwo = body.runoffComplete ? (body.roundTwo as VoteTally) : null;
-    const { error } = await admin
-      .from("guardian_controls")
-      .update({
-        preservation_complete: body.preservationComplete,
-        preservation_completed_at_seconds: completedAt,
-        round_one_a: roundOne.A,
-        round_one_b: roundOne.B,
-        round_one_c: roundOne.C,
-        runoff_complete: body.runoffComplete,
-        round_two_a: roundTwo?.A ?? null,
-        round_two_b: roundTwo?.B ?? null,
-        round_two_c: roundTwo?.C ?? null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", true);
-    if (error) return errorResponse("Physical results could not be recorded.", 503);
-    await writeAudit(admin, guardian.id, "physical_outcome_recorded", {
-      preservationComplete: body.preservationComplete,
-      preservationCompletedAtSeconds: completedAt,
-      roundOne,
-      runoffComplete: body.runoffComplete,
-      roundTwo,
-    });
-    return NextResponse.json({ ok: true });
-  }
-
-  if (body.action === "publish_ending") {
-    if (
-      (body.ending !== "A" && body.ending !== "B" && body.ending !== "C") ||
-      !validText(body.bodyEn, 2000) ||
-      !validText(body.bodyZh, 2000) ||
-      containsPrivateClueReference(body.bodyEn) ||
-      containsPrivateClueReference(body.bodyZh)
-    ) {
-      return errorResponse("Select an ending and provide its announcement in both languages.");
-    }
-
-    const [{ data: controls, error: controlsError }, { data: attempts, error: attemptsError }] =
-      await Promise.all([
-        admin.from("guardian_controls").select("*").eq("id", true).single(),
-        admin.from("final_code_attempts").select("succeeded, created_at"),
-      ]);
-    if (controlsError || attemptsError) return errorResponse("Ending rules could not be checked.", 503);
-
-    const recommendation = recommendEnding({
-      finalCodeSucceeded:
-        board.game_started_at !== null &&
-        attempts.some(
-          (attempt) =>
-            attempt.succeeded &&
-            Date.parse(attempt.created_at) >= Date.parse(board.game_started_at),
-        ),
-      elapsedSeconds: runtime.elapsedSeconds,
-      preservationComplete: controls.preservation_complete,
-      preservationCompletedAtSeconds: controls.preservation_completed_at_seconds,
-      roundOne: {
-        A: controls.round_one_a,
-        B: controls.round_one_b,
-        C: controls.round_one_c,
-      },
-      runoffComplete: controls.runoff_complete,
-      roundTwo: {
-        A: controls.round_two_a,
-        B: controls.round_two_b,
-        C: controls.round_two_c,
-      },
-    });
-    if (!recommendation) return errorResponse("Ending conditions are not complete yet.", 409);
-    if (body.ending !== recommendation) {
-      return errorResponse(`The approved rules recommend ending ${recommendation}.`, 409);
-    }
-
-    const endingLabels = {
-      A: ["Public Accountability", "公共問責"],
-      B: ["Independent Custody", "獨立保管"],
-      C: ["HTW Retains Control", "HTW 保留控制權"],
-    } as const;
-    const [titleEn, titleZh] = endingLabels[recommendation];
-    const { error } = await admin
-      .from("game_board")
-      .update({
-        ending_title_en: titleEn,
-        ending_title_zh: titleZh,
-        ending_body_en: body.bodyEn.trim(),
-        ending_body_zh: body.bodyZh.trim(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", true);
-    if (error) return errorResponse("Ending announcement could not be published.", 503);
-    await writeAudit(admin, guardian.id, "ending_published", { ending: recommendation });
-    return NextResponse.json({ ok: true, ending: recommendation });
   }
 
   return errorResponse("Unknown Guardian action.");

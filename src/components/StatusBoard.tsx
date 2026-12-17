@@ -7,7 +7,6 @@ import {
   GAME_DURATION_SECONDS,
   type GameState,
 } from "@/utils/game/constants";
-import { createClient } from "@/utils/supabase/client";
 
 type BoardState = {
   statuses: Record<string, string | null>;
@@ -98,7 +97,6 @@ function overviewEventOrder(event: OverviewEvent) {
 }
 
 function overviewEventTime(event: OverviewEvent) {
-  if (event.event_code === "E18") return "AFTER T+75";
   if (event.release_minute === null) return "CONDITIONAL";
   return `T+${String(event.release_minute).padStart(2, "0")}`;
 }
@@ -153,18 +151,6 @@ export function StatusBoard({ compact = false }: { compact?: boolean }) {
       void refresh();
       if (compact) void refreshEvents();
     }, 5000);
-    const supabase = createClient();
-    const channel = supabase
-      .channel("projector-public-event-feed")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "public_event_feed" },
-        () => {
-          void refresh();
-          if (compact) void refreshEvents();
-        },
-      )
-      .subscribe();
     const clockId = window.setInterval(() => {
       setBoard((current) => {
         if (!current) return current;
@@ -199,7 +185,6 @@ export function StatusBoard({ compact = false }: { compact?: boolean }) {
       active = false;
       window.clearInterval(refreshId);
       window.clearInterval(clockId);
-      void supabase.removeChannel(channel);
     };
   }, [compact]);
 
@@ -242,9 +227,7 @@ export function StatusBoard({ compact = false }: { compact?: boolean }) {
                 <span className={`compact-event-status${latestEvent.conditional ? " is-conditional" : ""}`}>
                   {latestEvent.conditional
                     ? "CONDITIONAL"
-                    : latestEvent.event_code === "E18"
-                      ? "POST-GAME"
-                      : "RELEASED"}
+                    : "RELEASED"}
                 </span>
               </div>
               <div className="compact-event-title">
@@ -424,7 +407,7 @@ export function StatusBoard({ compact = false }: { compact?: boolean }) {
       )}
       {board?.finalCodeOpen && (
         <div className="status-final-link">
-          <Link className="primary-action" href="#final-code">Open H-001 authorization ↗</Link>
+          <Link className="primary-action" href="#final-code">Open recovery / authorization terminal ↗</Link>
         </div>
       )}
       <p className="fictional-note">

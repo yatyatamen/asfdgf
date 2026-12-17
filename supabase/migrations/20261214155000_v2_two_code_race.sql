@@ -22,10 +22,10 @@ set x2_choice = case
       when game_status in ('ENDED_SUCCESS', 'ENDED_HTW', 'ENDED_NO_WIN') then
         case
           when game_status = 'ENDED_SUCCESS' then 'STAR_SQUAD'
-          when game_status = 'ENDED_HTW' then 'HTW_INSIDERS'
-          else 'NO_ONE'
+          when game_status = 'ENDED_HTW' then 'INSIDERS'
+          else 'NO_WINNER'
         end
-      when game_state = 'COMPLETED' then 'NO_ONE'
+      when game_state = 'COMPLETED' then 'NO_WINNER'
       else ended_by
     end,
     accepted_code_type = case
@@ -80,7 +80,7 @@ begin
     new.game_status := 'STOPPED';
   elsif new.game_state = 'COMPLETED' and new.ended_by is null then
     new.game_status := 'ENDED';
-    new.ended_by := 'NO_ONE';
+    new.ended_by := 'NO_WINNER';
   elsif new.game_state = 'COMPLETED' then
     new.game_status := 'ENDED';
   end if;
@@ -95,7 +95,7 @@ for each row execute function public.sync_game_terminal_status();
 
 alter table public.game_board
   add constraint game_board_ended_by_check
-    check (ended_by is null or ended_by in ('STAR_SQUAD', 'HTW_INSIDERS', 'NO_ONE')),
+    check (ended_by is null or ended_by in ('STAR_SQUAD', 'INSIDERS', 'NO_WINNER')),
   add constraint game_board_accepted_code_type_check
     check (accepted_code_type is null or accepted_code_type in ('P12', 'X12')),
   add constraint game_board_game_status_check
@@ -225,7 +225,7 @@ begin
     return jsonb_build_object('accepted', false, 'error', 'NO_MATCH');
   end if;
 
-  winner := case when p_code_type = 'P12' then 'STAR_SQUAD' else 'HTW_INSIDERS' end;
+  winner := case when p_code_type = 'P12' then 'STAR_SQUAD' else 'INSIDERS' end;
 
   update public.game_board
   set game_state = 'COMPLETED',
@@ -359,7 +359,7 @@ begin
   update public.game_board
   set game_state = 'COMPLETED',
       game_status = 'ENDED',
-      ended_by = 'NO_ONE',
+      ended_by = 'NO_WINNER',
       accepted_code_type = null,
       ended_at = operation_timestamp,
       timer_started_at = null,
@@ -380,7 +380,7 @@ begin
   insert into public.p12_terminal_log
     (occurred_at, action, result, action_source)
   values
-    (operation_timestamp, 'game_deadline_reached', 'NO_ONE', 'system');
+    (operation_timestamp, 'game_deadline_reached', 'NO_WINNER', 'system');
 
   return true;
 end;

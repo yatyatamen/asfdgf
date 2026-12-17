@@ -41,7 +41,9 @@ export async function GET() {
         acceptedCodeType: runtime.board.accepted_code_type,
         endedAt: runtime.board.ended_at,
         x2Choice: runtime.board.x2_choice,
-        starShieldActivated: runtime.board.star_shield_activated,
+        mirrorRestoreActive: runtime.board.mirror_restore_active,
+        mirrorRestoreAuthorized:
+          runtime.board.mirror_restore_authorized ?? false,
         systemHoldEnabled: runtime.board.system_hold_enabled,
         systemHoldUsed: runtime.board.system_hold_used,
         p12HoldUntil: runtime.board.p12_hold_until,
@@ -57,51 +59,43 @@ export async function GET() {
 export async function POST(request: Request) {
   const guardian = await getGuardianUser();
   if (!guardian) return errorResponse("Guardian access required.", 401);
-
-  let body: Record<string, unknown>;
+  let body: { action?: unknown };
   try {
-    const parsed: unknown = await request.json();
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return errorResponse("Invalid final terminal action.");
-    }
-    body = parsed as Record<string, unknown>;
+    body = (await request.json()) as { action?: unknown };
   } catch {
-    return errorResponse("Invalid final terminal action.");
+    return errorResponse("Invalid action request.");
   }
-
+  if (body.action !== "authorize_mirror_restore") {
+    return errorResponse(
+      "Final-code outcomes must be submitted by the assigned player through the player terminal.",
+      409,
+    );
+  }
   try {
     const runtime = await getGameRuntime();
-    if (body.action === "record_x2_choice") {
-      if (typeof body.choice !== "string" ||
-          !["STAY", "DEFECT", "NEUTRAL"].includes(body.choice)) {
-        return errorResponse("Choose STAY, DEFECT or NEUTRAL.");
-      }
-      const { data, error } = await runtime.admin.rpc("set_x2_choice_v2", {
-        p_choice: body.choice,
-        p_guardian_id: guardian.id,
-      });
-      if (error) return errorResponse(error.message || "X2 choice could not be recorded.", 409);
-      return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
+    if (
+      runtime.elapsedSeconds < 2400 ||
+      runtime.elapsedSeconds >= 4500 ||
+      runtime.gameState !== "ACTIVE"
+    ) {
+      return errorResponse("MIRROR RESTORE authorization is not available.", 409);
     }
-
-    if (body.action === "record_paper_p12" || body.action === "record_paper_x12") {
-      const codeType = body.action === "record_paper_p12" ? "P12" : "X12";
-      const { data, error } = await runtime.admin.rpc("submit_final_code_v2", {
-        p_code_type: codeType,
-        p_action_source: "paper",
-      });
-      if (error) return errorResponse("Paper result could not be recorded.", 503);
-      if (!data?.accepted) {
-        return errorResponse("No valid final authorization was accepted.", 409);
-      }
-      return NextResponse.json(
-        { ok: true, endedBy: data.endedBy, acceptedCodeType: data.acceptedCodeType, endedAt: data.endedAt },
-        { headers: { "Cache-Control": "no-store" } },
-      );
-    }
-
-    return errorResponse("Unknown final terminal action.", 404);
+    const { error } = await runtime.admin
+      .from("game_board")
+      .update({
+        mirror_restore_authorized: true,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", true);
+    if (error) throw error;
+    await runtime.admin.from("p12_terminal_log").insert({
+      occurred_at: new Date().toISOString(),
+      action: "mirror_restore_authorized",
+      result: "AUTHORIZED",
+      action_source: "guardian:g3",
+    });
+    return NextResponse.json({ ok: true });
   } catch {
-    return errorResponse("Final terminal action could not be processed.", 503);
+    return errorResponse("MIRROR RESTORE authorization could not be recorded.", 503);
   }
 }
