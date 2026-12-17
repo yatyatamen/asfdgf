@@ -227,15 +227,15 @@ export const STAFF_EVENT_GUIDE: Record<EventCode, StaffEventGuideEntry> = {
   },
   E13: {
     guardianAction: {
-      en: "At T+48 release C10, C48, C49 and C53, and enable the neutral MIRROR RESTORE control for eligible authenticated non-Insider players.",
-      zh: "於 T+48 開放 C10、C48、C49、C53，並為符合資格的已驗證非內部玩家開放中性的 MIRROR RESTORE 控制。",
+      en: "At T+48 release C10, C48, C49 and C53. MIRROR RESTORE remains enterable for eligible authenticated non-X players immediately after game start.",
+      zh: "於 T+48 開放 C10、C48、C49、C53。符合資格的已驗證非 X 玩家可於遊戲開始後立即提交 MIRROR RESTORE。",
     },
     setup: [
       "Release C10, C48, C49 and C53 to all departments at the same scheduled time.",
       "Use MIRROR RESTORE as the only public label; do not reveal the defensive effect.",
     ],
     statusChanges: [noStatusChange],
-    expectedOutcome: "All four public records are accessible to every department and MIRROR RESTORE is available from T+48.",
+    expectedOutcome: "All four public records are accessible to every department. MIRROR RESTORE entry is available from game start.",
     followUpConnections: ["Use only the corrected public source records and their approved interpretation limits."],
     contingency: basicContingency,
   },
@@ -252,14 +252,14 @@ export const STAFF_EVENT_GUIDE: Record<EventCode, StaffEventGuideEntry> = {
       "Never expose either identity, the choice or C31 through public state or event feeds.",
     ],
     statusChanges: [noStatusChange],
-    expectedOutcome: "STAY enables X12 from T+57 unless MIRROR RESTORE is active. DEFECT disables X12 and cancels SYSTEM HOLD. NEUTRAL or no response disables X12; SYSTEM HOLD remains available to X1 unless MIRROR RESTORE is active.",
+    expectedOutcome: "P12 and X12 entry remains available throughout the active game. P12 is for non-X players and X12 is for assigned X1/X2 players.",
     followUpConnections: ["The public board may show effects only; do not publish actor identity or X2's choice."],
     contingency: "If the website fails, G3 retains the private paper delivery and choice record. Never publish C31 or actor identities.",
   },
   E15: {
     guardianAction: {
-      en: "At T+57 release C24, open P12, and open X12 only if X2 chose STAY and MIRROR RESTORE is inactive.",
-      zh: "於 T+57 開放 C24 及 P12；只有 X2 選擇 STAY 且 MIRROR RESTORE 未啟動時才開放 X12。",
+      en: "At T+57 release C24. P12 and X12 entry is already available to its eligible account; only the in-game event is newly displayed.",
+      zh: "於 T+57 發放 C24。P12及X12終端已在遊戲開始後對合資格帳戶開放，只是本事件在此時才顯示。",
     },
     setup: [
       "C24 public front label: EVG-04 only. Its reverse and receipt must not expose H0011218.",

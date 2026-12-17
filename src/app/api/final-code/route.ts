@@ -8,7 +8,6 @@ import {
 } from "@/utils/game/final-authorization-session";
 import { normalizeFinalCode } from "@/utils/game/final-code";
 import {
-  FINAL_CODE_RELEASE_SECONDS,
   getGameRuntime,
 } from "@/utils/game/runtime";
 import { getPlayerAccount } from "@/utils/supabase/player";
@@ -35,7 +34,6 @@ async function getCodeAvailability() {
       runtime.gameState === "ACTIVE" &&
       runtime.board.game_status === "ACTIVE" &&
       !gameEnded &&
-      runtime.elapsedSeconds >= FINAL_CODE_RELEASE_SECONDS &&
       runtime.elapsedSeconds < 4500,
     gameEnded,
   };

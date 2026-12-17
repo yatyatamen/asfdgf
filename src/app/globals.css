@@ -1371,8 +1371,10 @@
   }
 
   .events-grid {
-    column-count: 3;
-    column-gap: 18px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 18px;
     width: 100%;
     max-width: 1200px;
     margin: 0 auto;
@@ -1381,19 +1383,16 @@
   }
 
   .event-grid-item {
-    display: inline-block;
     min-width: 0;
     width: 100%;
-    margin-bottom: 18px;
-    break-inside: avoid;
-    vertical-align: top;
+    height: 100%;
   }
 
   .event-card {
     display: flex;
     width: 100%;
     min-width: 0;
-    height: auto;
+    height: 100%;
     flex-direction: column;
     gap: 14px;
     box-sizing: border-box;
@@ -1425,8 +1424,8 @@
 
   .event-card-title {
     margin: 0;
-    font-size: clamp(20px, 2vw, 24px);
-    line-height: 1.35;
+    font-size: clamp(26px, 2.4vw, 32px);
+    line-height: 1.25;
     overflow-wrap: anywhere;
   }
 
@@ -1444,8 +1443,8 @@
     display: grid;
     gap: 6px;
     color: #c1c8ce;
-    font-size: 15px;
-    line-height: 1.6;
+    font-size: clamp(16px, 1.4vw, 18px);
+    line-height: 1.55;
   }
 
   .event-card-description p,
@@ -1476,8 +1475,8 @@
     border-top: 1px solid var(--border);
     padding-top: 12px;
     color: #c1c8ce;
-    font-size: 13px;
-    line-height: 1.55;
+    font-size: 15px;
+    line-height: 1.6;
   }
 
   .event-card-details summary {
@@ -1537,13 +1536,13 @@
 
   @media (max-width: 1199px) {
     .events-grid {
-      column-count: 2;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (max-width: 767px) {
     .events-grid {
-      column-count: 1;
+      grid-template-columns: 1fr;
     }
   }
 

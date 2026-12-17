@@ -98,8 +98,7 @@ test("the public directory uses the four specified department bases", async () =
     read("../src/components/DepartmentDirectory.tsx"),
     read("../src/utils/game/staff-event-guide.ts"),
   ]);
-  assert.equal((directory.match(/players: 5/g) ?? []).length, 4);
-  assert.match(directory, /20 players · four departments of five/);
+  assert.doesNotMatch(directory, /\bplayers\b|players:/);
   assert.match(directory, /location: "B04"/);
   assert.match(directory, /location: "B07"/);
   assert.match(directory, /location: "Welcome Centre \(1F\)"/);
@@ -129,29 +128,31 @@ test("corrected public clue references do not reveal retired or private values",
 });
 
 test("final codes and MIRROR RESTORE use serialized server-only transitions", async () => {
-  const [migration, finalRoute, shieldRoute, publicState] = await Promise.all([
+  const [migration, unlockedMigration, finalRoute, shieldRoute, publicState, adminTerminal] = await Promise.all([
     read("../supabase/migrations/20261216060000_project_evergreen_v2_canonical.sql"),
+    read("../supabase/migrations/20261217000000_unlocked_final_terminals.sql"),
     read("../src/app/api/final-code/route.ts"),
     read("../src/app/api/mirror-restore/route.ts"),
     read("../src/app/api/public-state/route.ts"),
+    read("../src/app/api/admin/final-terminal/route.ts"),
   ]);
-  const finalCode = extractFunction(migration, "submit_final_code_secure");
+  const finalCode = extractFunction(unlockedMigration, "submit_final_code_secure");
   const x2Decision = extractFunction(migration, "submit_x2_decision");
-  const shield = extractFunction(migration, "activate_mirror_restore_secure");
+  const shield = extractFunction(unlockedMigration, "activate_mirror_restore_secure");
   const hold = extractFunction(migration, "activate_system_hold_secure");
   const deadline = extractFunction(migration, "complete_game_if_elapsed");
 
   assert.ok(finalCode.indexOf("for update") < finalCode.indexOf("from public.secret_role_assignments"));
-  assert.match(finalCode, /secret_role is null\s+or secret_role not in \('X1', 'X2'\)/);
-  assert.match(finalCode, /board\.x2_choice is distinct from 'STAY'/);
-  assert.match(finalCode, /board\.insider_route_enabled is not true/);
-  assert.match(finalCode, /board\.mirror_restore_active is true/);
-  assert.match(finalCode, /board\.p12_hold_until > operation_timestamp/);
+  assert.match(finalCode, /secret_role is null or secret_role not in \('X1', 'X2'\)/);
+  assert.doesNotMatch(finalCode, /elapsed < 3420/);
+  assert.doesNotMatch(finalCode, /board\.p12_hold_until/);
+  assert.doesNotMatch(finalCode, /board\.x2_choice/);
+  assert.doesNotMatch(finalCode, /board\.mirror_restore_active/);
   assert.match(finalCode, /perform public\.complete_game_if_elapsed\(\)/);
   assert.match(finalCode, /accepted_code_type = p_code_type/);
 
-  assert.match(shield, /elapsed < 2400/);
-  assert.match(shield, /mirror_restore_authorized is not true/);
+  assert.doesNotMatch(shield, /elapsed < 2400/);
+  assert.doesNotMatch(shield, /mirror_restore_authorized is not true/);
   assert.match(shield, /secret_role is not null/);
   assert.match(shield, /mirror_restore_active = true/);
   assert.match(shield, /insider_route_disabled = true/);
@@ -174,7 +175,11 @@ test("final codes and MIRROR RESTORE use serialized server-only transitions", as
 
   assert.match(finalRoute, /process\.env\.P12_EXPECTED_CODE/);
   assert.match(finalRoute, /process\.env\.X12_EXPECTED_CODE/);
+  assert.doesNotMatch(finalRoute, /FINAL_CODE_RELEASE_SECONDS|elapsedSeconds >= 3420/);
   assert.match(shieldRoute, /process\.env\.MIRROR_RESTORE_EXPECTED_CODE/);
+  assert.doesNotMatch(shieldRoute, /elapsedSeconds >= 2400|mirror_restore_authorized/);
+  assert.doesNotMatch(publicState, /FINAL_CODE_RELEASE_SECONDS|elapsedSeconds >= 3420/);
+  assert.doesNotMatch(adminTerminal, /runtime\.elapsedSeconds < 2400/);
   assert.doesNotMatch(`${finalRoute}\n${shieldRoute}\n${publicState}`, /NEXT_PUBLIC_/);
   assert.doesNotMatch(publicState, /P12_EXPECTED_CODE|X12_EXPECTED_CODE|MIRROR_RESTORE_EXPECTED_CODE|STAR SHIELD/);
 });

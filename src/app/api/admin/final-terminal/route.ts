@@ -74,7 +74,6 @@ export async function POST(request: Request) {
   try {
     const runtime = await getGameRuntime();
     if (
-      runtime.elapsedSeconds < 2400 ||
       runtime.elapsedSeconds >= 4500 ||
       runtime.gameState !== "ACTIVE"
     ) {

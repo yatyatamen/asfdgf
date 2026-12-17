@@ -126,7 +126,7 @@ export function MirrorRestorePanel({ compact = false }: { compact?: boolean }) {
               : state === "unavailable"
                 ? "SERVICE UNAVAILABLE"
                 : state === "locked"
-                  ? "Only eligible authenticated players may use this terminal from T+48."
+                  ? "Only eligible authenticated players may use this terminal."
                   : "Checking the official game timer…"}
         </p>
       )}

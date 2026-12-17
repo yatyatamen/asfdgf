@@ -47,12 +47,10 @@ export async function GET() {
       );
     }
     return NextResponse.json({
-      open: runtime.elapsedSeconds >= 2400 &&
-        runtime.elapsedSeconds < 4500 &&
+      open: runtime.elapsedSeconds < 4500 &&
         runtime.gameState === "ACTIVE" &&
         runtime.board.game_status === "ACTIVE" &&
         runtime.board.ended_by === null &&
-        runtime.board.mirror_restore_authorized === true &&
         runtime.board.mirror_restore_active !== true,
       accepted: Boolean(runtime.board.mirror_restore_active),
       gameEnded: runtime.board.ended_by !== null || runtime.gameState === "COMPLETED",

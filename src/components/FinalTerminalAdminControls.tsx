@@ -144,7 +144,7 @@ export function FinalTerminalAdminControls() {
             </p>
             <button
               className="mt-3 rounded border border-zinc-300 px-3 py-2 text-sm font-semibold disabled:opacity-50"
-              disabled={busy || terminal.mirrorRestoreAuthorized || terminal.elapsedSeconds < 2400 || terminal.elapsedSeconds >= 4500}
+              disabled={busy || terminal.mirrorRestoreAuthorized || terminal.elapsedSeconds >= 4500}
               onClick={() => void perform("authorize_mirror_restore")}
               type="button"
             >

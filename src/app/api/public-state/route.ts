@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { PUBLIC_EVENT_CONFIG } from "@/utils/game/public-event-config";
 import {
-  FINAL_CODE_RELEASE_SECONDS,
   MORSE_SIGNAL_RELEASE_SECONDS,
   MORSE_TEXT_FALLBACK_SECONDS,
   GAME_DURATION_SECONDS,
@@ -63,7 +62,6 @@ export async function GET() {
         },
         finalCodeOpen:
           !gameEnded &&
-          runtime.elapsedSeconds >= FINAL_CODE_RELEASE_SECONDS &&
           runtime.elapsedSeconds < GAME_DURATION_SECONDS,
         morseWarning:
           runtime.elapsedSeconds >= MORSE_SIGNAL_RELEASE_SECONDS - 30,

@@ -121,7 +121,7 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
           ? "UNAVAILABLE"
           : availability === "checking"
             ? "CHECKING"
-            : "LOCKED";
+            : "NOT AVAILABLE";
 
     return (
       <section aria-label="Final code entry" className="compact-final-code">
@@ -154,7 +154,7 @@ export function FinalCodeTerminal({ compact = false }: { compact?: boolean }) {
           </form>
         ) : (
           <p className="compact-final-code-response" role="status">
-            {availability === "ended" ? "GAME ENDED" : availability === "unavailable" ? "SERVICE UNAVAILABLE" : "ENTRY LOCKED"}
+            {availability === "ended" ? "GAME ENDED" : availability === "unavailable" ? "SERVICE UNAVAILABLE" : "ENTRY UNAVAILABLE"}
           </p>
         )}
         {message && <p className="compact-final-code-message" role="status">{message}</p>}
