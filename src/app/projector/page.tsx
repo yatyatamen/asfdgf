@@ -1,5 +1,5 @@
-import { ProjectorOverview } from "@/components/ProjectorOverview";
+import { redirect } from "next/navigation";
 
 export default function ProjectorPage() {
-  return <ProjectorOverview />;
+  redirect("/investigation");
 }

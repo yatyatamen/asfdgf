@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function StatusPage() {
-  redirect("/#status");
+  redirect("/investigation");
 }

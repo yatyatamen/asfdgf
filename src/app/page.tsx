@@ -1,5 +1,5 @@
-import { OverviewDashboard } from "@/components/OverviewDashboard";
+import { redirect } from "next/navigation";
 
 export default function Home() {
-  return <OverviewDashboard />;
+  redirect("/investigation");
 }

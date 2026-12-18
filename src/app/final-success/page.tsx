@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function FinalSuccessPage() {
-  redirect("/#final-code");
+  redirect("/ivan-status");
 }

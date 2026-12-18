@@ -5,8 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const navigation = [
-  { href: "/", label: "Overview", code: "01" },
-  { href: "/login", label: "Secure access", code: "02" },
+  { href: "/investigation", label: "Investigation", code: "01" },
+  { href: "/archive", label: "Evidence Archive", code: "02" },
+  { href: "/exchange", label: "Exchange", code: "03" },
+  { href: "/recovery", label: "Recovery", code: "04" },
+  { href: "/ivan-status", label: "Ivan Status", code: "05" },
+  { href: "/login", label: "Secure access", code: "06" },
 ];
 
 const guardianNavigation = [
