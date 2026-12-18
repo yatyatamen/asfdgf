@@ -60,6 +60,7 @@ test("staff authentication uses server-only password and secure cookie", async (
   assert.doesNotMatch(auth, /p12:|x12:|starShield:/);
   assert.match(await read("../src/app/secure/page.tsx"), /LOG OUT/);
   assert.match(start, /if \(!isStaff\(request\)\)/);
+  assert.match(start, /error\.message\?\.slice\(0, 300\)/);
   assert.match(announcements, /if \(!isStaff\(request\)\)/);
 });
 
@@ -82,4 +83,11 @@ test("Supabase migration has persistent state, timers, locations, announcements 
   assert.match(migration, /B07/);
   assert.match(migration, /WELCOME CENTRE/);
   assert.match(migration, /SECOND FLOOR BRIDGE AREA/);
+});
+
+test("Supabase API grants allow public reads and restrict announcement inserts to the server role", async () => {
+  const migration = await read("../supabase/migrations/20261218232000_evergreen_api_grants.sql");
+  assert.match(migration, /grant select on table[\s\S]*to anon, authenticated, service_role/);
+  assert.match(migration, /grant insert on table public\.evergreen_announcements to service_role/);
+  assert.doesNotMatch(migration, /grant insert .* to anon|grant insert .* to authenticated/i);
 });
