@@ -45,7 +45,10 @@ export const PUBLIC_EVENT_GUIDE = Object.fromEntries(
         departments: [],
         locations: locationLabels(event.physicalLocationIds),
         statusImpact: { en: "", zh: "" },
-        followUp: { en: "", zh: "" },
+        followUp: {
+          en: "Continue reviewing the evidence released so far.",
+          zh: "請繼續檢視目前已公開的證據。",
+        },
       };
       return [id, entry];
     },
