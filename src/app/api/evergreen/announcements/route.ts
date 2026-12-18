@@ -17,9 +17,14 @@ export async function POST(request: NextRequest) {
       .insert({ title, message })
       .select()
       .single();
-    if (error) return NextResponse.json({ error: "Unable to publish announcement." }, { status: 500 });
+    if (error) {
+      if (error.code === "42P01" || error.code === "PGRST205") {
+        return NextResponse.json({ error: "ANNOUNCEMENTS_TABLE_MISSING: apply the Evergreen Supabase migration." }, { status: 503 });
+      }
+      return NextResponse.json({ error: `DATABASE_ERROR (${error.code ?? "unknown"}): announcement was not published.` }, { status: 503 });
+    }
     return NextResponse.json({ announcement: data });
   } catch {
-    return NextResponse.json({ error: "SUPABASE_NOT_CONFIGURED." }, { status: 503 });
+    return NextResponse.json({ error: "SUPABASE_NOT_CONFIGURED: add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to the server environment." }, { status: 503 });
   }
 }

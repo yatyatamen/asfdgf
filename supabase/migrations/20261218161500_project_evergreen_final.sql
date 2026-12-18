@@ -93,6 +93,9 @@ begin
   if s.ended_at is not null then
     return jsonb_build_object('ok', false, 'reason', 'GAME_ENDED', 'winner', s.winner);
   end if;
+  if p_winner = 'INSIDERS' and s.star_shield_active then
+    return jsonb_build_object('ok', false, 'reason', 'STAR_SHIELD_ACTIVE');
+  end if;
   update public.evergreen_game_state
   set status = 'GAME ENDED', ended_at = clock_timestamp(), winner = p_winner,
       updated_at = clock_timestamp()

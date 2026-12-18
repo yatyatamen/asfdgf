@@ -92,6 +92,7 @@ export default function OverviewPage() {
       body: JSON.stringify({ action: "code", code: submittedCode }),
     });
     const data = await response.json();
+    await refresh();
     if (data.result === "STAR_SQUAD_WIN") {
       setPopup({ title: "STAR SQUAD WINS!", message: "PROJECT EVERGREEN COMPLETED.", kind: "win" });
     } else if (data.result === "INSIDERS_WIN") {
@@ -112,6 +113,8 @@ export default function OverviewPage() {
       setPopup({ title: "STAR SHIELD CODE NOT CONFIGURED.", message: "The organizer must configure the activation code.", kind: "warning" });
     } else if (data.result === "SUPABASE_NOT_CONFIGURED") {
       setPopup({ title: "SYSTEM CONFIGURATION REQUIRED.", message: "Supabase credentials and the Evergreen migration must be configured.", kind: "warning" });
+    } else if (data.result === "DATABASE_ERROR") {
+      setPopup({ title: "DATABASE ERROR.", message: "The code could not be processed. Check that the latest Evergreen migration has been applied.", kind: "warning" });
     }
   }
 

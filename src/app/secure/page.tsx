@@ -9,12 +9,29 @@ export default function SecurePage() {
   const [message, setMessage] = useState("");
   const [notice, setNotice] = useState("");
   const [confirmStart, setConfirmStart] = useState(false);
+  const [setupNotice, setSetupNotice] = useState("Checking database connection...");
 
   useEffect(() => {
     void fetch("/api/evergreen/auth", { cache: "no-store" })
       .then((response) => response.json())
-      .then((data) => setAuthenticated(Boolean(data.authenticated)))
-      .catch(() => setAuthenticated(false));
+      .then((data) => {
+        setAuthenticated(Boolean(data.authenticated));
+        if (!data.staffConfigured) {
+          setSetupNotice("STAFF_PASSWORD is missing from the server environment. Configure it to enable Guardian login.");
+        } else if (data.databaseStatus === "configuration_required") {
+          setSetupNotice("Supabase is not linked. Add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to .env.local, then restart the app.");
+        } else if (data.databaseStatus === "migration_required") {
+          setSetupNotice("Supabase is reachable, but Evergreen tables are missing. Apply the Evergreen migration in the Supabase SQL Editor.");
+        } else if (data.databaseStatus === "unavailable") {
+          setSetupNotice("Supabase credentials are present, but the database could not be reached. Check the URL, service-role key, and project status.");
+        } else {
+          setSetupNotice("SUPABASE DATABASE CONNECTED.");
+        }
+      })
+      .catch(() => {
+        setAuthenticated(false);
+        setSetupNotice("Could not check server configuration.");
+      });
   }, []);
 
   async function login(event: React.FormEvent) {
@@ -29,7 +46,8 @@ export default function SecurePage() {
       setAuthenticated(true);
       setPassword("");
     } else {
-      setNotice("INVALID STAFF PASSWORD.");
+      const data = await response.json().catch(() => ({}));
+      setNotice(data.error || "LOGIN FAILED.");
     }
   }
 
@@ -80,6 +98,7 @@ export default function SecurePage() {
             <button type="submit">LOGIN</button>
           </form>
           {notice && <p className="secure-notice">{notice}</p>}
+          <p className="secure-notice">{setupNotice}</p>
         </section>
       ) : (
         <div className="secure-controls">

@@ -47,7 +47,9 @@ test("staff authentication uses server-only password and secure cookie", async (
   assert.match(centralCode, /STAFF_PASSWORD/);
   assert.match(auth, /httpOnly: true/);
   assert.match(auth, /sameSite: "strict"/);
-  assert.doesNotMatch(auth, /NEXT_PUBLIC/);
+  assert.match(auth, /databaseStatus/);
+  assert.match(auth, /staffConfigured/);
+  assert.doesNotMatch(auth, /p12:|x12:|starShield:/);
 });
 
 test("Supabase migration has persistent state, timers, locations, announcements and atomic controls", async () => {
@@ -59,6 +61,7 @@ test("Supabase migration has persistent state, timers, locations, announcements 
   assert.match(migration, /evergreen_start_game/);
   assert.match(migration, /evergreen_activate_shield/);
   assert.match(migration, /evergreen_end_game/);
+  assert.match(migration, /p_winner = 'INSIDERS' and s\.star_shield_active/);
   assert.match(migration, /drop policy if exists "evergreen_state_public_read"/);
   assert.match(migration, /grant execute on function public\.evergreen_start_game\(\) to service_role/);
   assert.match(migration, /B04/);

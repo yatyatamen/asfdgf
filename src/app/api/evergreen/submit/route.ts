@@ -43,7 +43,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (submittedCode === evergreenCode.x12) {
-      const { data } = await admin.rpc("evergreen_end_game", { p_winner: "INSIDERS" });
+      const { data, error } = await admin.rpc("evergreen_end_game", { p_winner: "INSIDERS" });
+      if (error) {
+        return NextResponse.json({ ok: false, result: "DATABASE_ERROR" }, { status: 503 });
+      }
+      if (data?.reason === "STAR_SHIELD_ACTIVE") {
+        return NextResponse.json({ ok: false, result: "STAR_SHIELD_BLOCK" });
+      }
       return NextResponse.json(data?.ok
         ? { ok: true, result: "INSIDERS_WIN", winner: "INSIDERS" }
         : { ok: false, result: data?.reason === "GAME_ENDED" ? "GAME_ENDED" : "X12_BLOCKED" });
@@ -70,7 +76,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, result: "STAR_SHIELD_BLOCK" });
     }
     if (submittedCode !== evergreenCode.x12) return NextResponse.json({ ok: false, result: "INVALID_CODE" });
-    const { data } = await admin.rpc("evergreen_end_game", { p_winner: "INSIDERS" });
+    const { data, error } = await admin.rpc("evergreen_end_game", { p_winner: "INSIDERS" });
+    if (error) {
+      return NextResponse.json({ ok: false, result: "DATABASE_ERROR" }, { status: 503 });
+    }
+    if (data?.reason === "STAR_SHIELD_ACTIVE") {
+      return NextResponse.json({ ok: false, result: "STAR_SHIELD_BLOCK" });
+    }
     return NextResponse.json(data?.ok
       ? { ok: true, result: "INSIDERS_WIN", winner: "INSIDERS" }
       : { ok: false, result: data?.reason === "GAME_ENDED" ? "GAME_ENDED" : "X12_BLOCKED" });
