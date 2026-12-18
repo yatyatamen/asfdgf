@@ -19,7 +19,7 @@ export default function SecurePage() {
         setAuthenticated(Boolean(data.authenticated));
         setAuthChecked(true);
         if (!data.staffConfigured) {
-          setSetupNotice("STAFF_PASSWORD is missing from the server environment. Configure it to enable Guardian login.");
+          setSetupNotice("Configure STAFF_PASSWORD and a random 32-byte STAFF_SESSION_SECRET on the server to enable Guardian login.");
         } else if (data.databaseStatus === "configuration_required") {
           setSetupNotice("Supabase is not linked. Add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to .env.local, then restart the app.");
         } else if (data.databaseStatus === "migration_required") {

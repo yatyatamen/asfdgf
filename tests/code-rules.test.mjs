@@ -39,9 +39,11 @@ test("winning and Star Shield server rules are present", async () => {
 });
 
 test("staff authentication uses server-only password and secure cookie", async () => {
-  const [auth, centralCode] = await Promise.all([
+  const [auth, centralCode, start, announcements] = await Promise.all([
     read("../src/app/api/evergreen/auth/route.ts"),
     read("../src/utils/evergreen/code.ts"),
+    read("../src/app/api/evergreen/start/route.ts"),
+    read("../src/app/api/evergreen/announcements/route.ts"),
   ]);
   assert.match(auth, /code\.staffPassword/);
   assert.match(centralCode, /STAFF_PASSWORD/);
@@ -49,10 +51,16 @@ test("staff authentication uses server-only password and secure cookie", async (
   assert.match(auth, /sameSite: "strict"/);
   assert.match(auth, /export async function DELETE\(\)/);
   assert.match(auth, /maxAge: 0/);
+  assert.match(auth, /SESSION_DURATION_SECONDS/);
+  assert.match(auth, /expiresAt/);
+  assert.match(auth, /MIN_SESSION_SECRET_BYTES = 32/);
+  assert.match(auth, /timingSafeEqual/);
   assert.match(auth, /databaseStatus/);
   assert.match(auth, /staffConfigured/);
   assert.doesNotMatch(auth, /p12:|x12:|starShield:/);
   assert.match(await read("../src/app/secure/page.tsx"), /LOG OUT/);
+  assert.match(start, /if \(!isStaff\(request\)\)/);
+  assert.match(announcements, /if \(!isStaff\(request\)\)/);
 });
 
 test("Supabase migration has persistent state, timers, locations, announcements and atomic controls", async () => {
