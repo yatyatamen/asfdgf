@@ -1443,8 +1443,15 @@
     display: grid;
     gap: 6px;
     color: #c1c8ce;
-    font-size: clamp(16px, 1.4vw, 18px);
     line-height: 1.55;
+  }
+
+  .event-card-description {
+    font-size: clamp(20px, 1.6vw, 22px);
+  }
+
+  .event-card-evidence {
+    font-size: clamp(16px, 1.4vw, 18px);
   }
 
   .event-card-description p,

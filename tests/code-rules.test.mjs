@@ -24,9 +24,10 @@ test("final authorization normalization changes case and outer whitespace only",
 });
 
 test("the public release schedule and clue archive match the canonical timeline", async () => {
-  const [schedule, config, evidenceRoute, evidencePage, statusBoard, eventsPage] = await Promise.all([
+  const [schedule, config, adminRoute, evidenceRoute, evidencePage, statusBoard, eventsPage] = await Promise.all([
     read("../src/utils/game/event-schedule.ts"),
     read("../src/utils/game/public-event-config.ts"),
+    read("../src/app/api/admin/route.ts"),
     read("../src/app/api/evidence/route.ts"),
     read("../src/app/evidence/page.tsx"),
     read("../src/components/StatusBoard.tsx"),
@@ -54,6 +55,10 @@ test("the public release schedule and clue archive match the canonical timeline"
   assert.deepEqual(events.find(({ id }) => id === "E13")?.clues, ["C10", "C48", "C49", "C53"]);
   assert.deepEqual(events.find(({ id }) => id === "E16")?.clues, ["C52"]);
   assert.equal(events.find(({ id }) => id === "E18")?.minute, 75);
+
+  assert.match(adminRoute, /eventCode === "E18"\s*\?\s*null\s*:\s*EVENT_RELEASE_MINUTES\[eventCode\]/);
+  assert.match(adminRoute, /Object\.keys\(EVENT_RELEASE_MINUTES\) as EventCode\[\]/);
+  assert.doesNotMatch(adminRoute, /\.length === 17/);
 
   const publicClues = events
     .filter(({ visibility }) => visibility === "PUBLIC")

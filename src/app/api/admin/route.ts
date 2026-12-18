@@ -42,21 +42,31 @@ function validText(value: unknown, maxLength: number): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= maxLength;
 }
 
-function hasPreparedEventSchedule(events: EventAnnouncement[] | null) {
-  return (
-    (events ?? []).filter(
-      (event) =>
-        isEventCode(event.event_code) &&
-        EVENT_RELEASE_MINUTES[event.event_code] === event.release_minute &&
-        EVENT_TITLES_EN[event.event_code] === event.title_en &&
-        validText(event.title_en, EVENT_TITLE_MAX_LENGTH) &&
-        validText(event.title_zh, EVENT_TITLE_MAX_LENGTH) &&
-        validText(event.body_en, EVENT_BODY_MAX_LENGTH) &&
-        validText(event.body_zh, EVENT_BODY_MAX_LENGTH) &&
-        hasStructuredAnnouncement(event.body_en, "en") &&
-        hasStructuredAnnouncement(event.body_zh, "zh"),
-    ).length === 17
+function getIncompleteEventCodes(events: EventAnnouncement[] | null) {
+  const eventsByCode = new Map(
+    (events ?? [])
+      .filter((event) => isEventCode(event.event_code))
+      .map((event) => [event.event_code, event]),
   );
+
+  return (Object.keys(EVENT_RELEASE_MINUTES) as EventCode[]).filter((eventCode) => {
+    const event = eventsByCode.get(eventCode);
+    const expectedReleaseMinute = eventCode === "E18"
+      ? null
+      : EVENT_RELEASE_MINUTES[eventCode];
+
+    return (
+      !event ||
+      event.release_minute !== expectedReleaseMinute ||
+      event.title_en !== EVENT_TITLES_EN[eventCode] ||
+      !validText(event.title_en, EVENT_TITLE_MAX_LENGTH) ||
+      !validText(event.title_zh, EVENT_TITLE_MAX_LENGTH) ||
+      !validText(event.body_en, EVENT_BODY_MAX_LENGTH) ||
+      !validText(event.body_zh, EVENT_BODY_MAX_LENGTH) ||
+      !hasStructuredAnnouncement(event.body_en, "en") ||
+      !hasStructuredAnnouncement(event.body_zh, "zh")
+    );
+  });
 }
 
 function formatPublicEventBody(eventCode: EventCode, language: "en" | "zh") {
@@ -212,8 +222,12 @@ export async function POST(request: Request) {
         .from("events")
         .select("event_code, release_minute, title_en, title_zh, body_en, body_zh");
       if (eventCopiesError) return errorResponse("Event schedule could not be checked.", 503);
-      if (!hasPreparedEventSchedule(eventCopies)) {
-        return errorResponse("The built-in event schedule is incomplete; starting was blocked.", 409);
+      const incompleteEventCodes = getIncompleteEventCodes(eventCopies);
+      if (incompleteEventCodes.length > 0) {
+        return errorResponse(
+          `The built-in event schedule is incomplete (${incompleteEventCodes.join(", ")}); starting was blocked.`,
+          409,
+        );
       }
     }
 
