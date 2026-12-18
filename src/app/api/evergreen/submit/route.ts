@@ -7,7 +7,12 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const action = typeof body.action === "string" ? body.action : "";
   const submittedCode = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
-  const admin = createAdminClient();
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return NextResponse.json({ ok: false, result: "SUPABASE_NOT_CONFIGURED" }, { status: 503 });
+  }
 
   const { data: state } = await admin
     .from("evergreen_game_state")

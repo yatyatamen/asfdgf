@@ -13,6 +13,13 @@ type GameState = {
 type Announcement = { id: string; title: string; message: string; posted_at: string };
 type Location = { id: string; department_name: string; identification: string; physical_location: string };
 
+const fallbackLocations: Location[] = [
+  { id: "RD", department_name: "R&D BASE", identification: "R&D", physical_location: "LOCATION TO BE CONFIRMED" },
+  { id: "CYBER", department_name: "CYBER BASE", identification: "CYBER", physical_location: "LOCATION TO BE CONFIRMED" },
+  { id: "SECURITY", department_name: "SECURITY BASE", identification: "SECURITY", physical_location: "LOCATION TO BE CONFIRMED" },
+  { id: "INFRASTRUCTURE", department_name: "INFRASTRUCTURE BASE", identification: "INFRASTRUCTURE", physical_location: "LOCATION TO BE CONFIRMED" },
+];
+
 function formatClock(seconds: number) {
   const safe = Math.max(0, Math.floor(seconds));
   return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
@@ -29,11 +36,11 @@ export default function OverviewPage() {
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/evergreen/state", { cache: "no-store" });
-    if (!response.ok) return;
-    const data = await response.json();
+    const data = await response.json().catch(() => null);
+    if (!data) return;
     setState(data.state);
     setAnnouncements(data.announcements);
-    setLocations(data.locations);
+    setLocations(data.locations?.length ? data.locations : fallbackLocations);
     setServerOffset(new Date(data.serverTime).getTime() - Date.now());
   }, []);
 
@@ -44,6 +51,10 @@ export default function OverviewPage() {
     const poll = window.setInterval(() => void refresh(), 3000);
 
     const supabase = createClient();
+    if (!supabase) return () => {
+      window.clearInterval(clock);
+      window.clearInterval(poll);
+    };
     const channel = supabase
       .channel("evergreen-public")
       .on("postgres_changes", { event: "*", schema: "public", table: "evergreen_game_state" }, () => void refresh())
@@ -99,6 +110,8 @@ export default function OverviewPage() {
       setPopup({ title: "GAME ENDED", message: "No further code submissions are accepted.", kind: "warning" });
     } else if (data.result === "SHIELD_CODE_NOT_CONFIGURED") {
       setPopup({ title: "STAR SHIELD CODE NOT CONFIGURED.", message: "The organizer must configure the activation code.", kind: "warning" });
+    } else if (data.result === "SUPABASE_NOT_CONFIGURED") {
+      setPopup({ title: "SYSTEM CONFIGURATION REQUIRED.", message: "Supabase credentials and the Evergreen migration must be configured.", kind: "warning" });
     }
   }
 
