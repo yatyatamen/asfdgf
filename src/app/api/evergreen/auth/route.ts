@@ -1,10 +1,11 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { code } from "@/utils/evergreen/code";
 
 const COOKIE = "evergreen_staff_session";
 
 function sign(value: string) {
-  const secret = process.env.STAFF_SESSION_SECRET || process.env.STAFF_PASSWORD;
+  const secret = process.env.STAFF_SESSION_SECRET || code.staffPassword;
   if (!secret) throw new Error("Staff authentication is not configured.");
   return crypto.createHmac("sha256", secret).update(value).digest("base64url");
 }
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const password = typeof body.password === "string" ? body.password : "";
-  const configured = process.env.STAFF_PASSWORD;
+  const configured = code.staffPassword;
   if (!configured) return NextResponse.json({ error: "Staff authentication is not configured." }, { status: 503 });
 
   const expected = Buffer.from(configured);

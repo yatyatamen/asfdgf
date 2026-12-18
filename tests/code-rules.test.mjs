@@ -23,19 +23,27 @@ test("Project Evergreen exposes only Overview and Secure pages", async () => {
 });
 
 test("winning and Star Shield server rules are present", async () => {
-  const submit = await read("../src/app/api/evergreen/submit/route.ts");
+  const [submit, centralCode] = await Promise.all([
+    read("../src/app/api/evergreen/submit/route.ts"),
+    read("../src/utils/evergreen/code.ts"),
+  ]);
+  assert.match(centralCode, /evergreenCode|STAFF_PASSWORD|STAR_SHIELD_ACTIVATION_CODE|P12_EXPECTED_CODE|X12_EXPECTED_CODE/s);
   assert.match(submit, /STAR SQUAD|STAR_SQUAD_WIN/);
   assert.match(submit, /INSIDERS_WIN/);
   assert.match(submit, /STAR_SHIELD_BLOCK/);
   assert.match(submit, /SHIELD_ACTIVE/);
-  assert.match(submit, /KEEP-THE-LIGHT-ON/);
-  assert.match(submit, /HTW-KEEP-1210-2347/);
+  assert.match(centralCode, /KEEP-THE-LIGHT-ON/);
+  assert.match(centralCode, /HTW-KEEP-1210-2347/);
   assert.doesNotMatch(submit, /NEXT_PUBLIC/);
 });
 
 test("staff authentication uses server-only password and secure cookie", async () => {
-  const auth = await read("../src/app/api/evergreen/auth/route.ts");
-  assert.match(auth, /STAFF_PASSWORD/);
+  const [auth, centralCode] = await Promise.all([
+    read("../src/app/api/evergreen/auth/route.ts"),
+    read("../src/utils/evergreen/code.ts"),
+  ]);
+  assert.match(auth, /code\.staffPassword/);
+  assert.match(centralCode, /STAFF_PASSWORD/);
   assert.match(auth, /httpOnly: true/);
   assert.match(auth, /sameSite: "strict"/);
   assert.doesNotMatch(auth, /NEXT_PUBLIC/);

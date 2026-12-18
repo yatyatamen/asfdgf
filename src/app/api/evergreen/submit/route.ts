@@ -1,11 +1,12 @@
 import { connection, NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { code as evergreenCode } from "@/utils/evergreen/code";
 
 export async function POST(request: NextRequest) {
   await connection();
   const body = await request.json().catch(() => ({}));
   const action = typeof body.action === "string" ? body.action : "";
-  const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+  const submittedCode = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
   const admin = createAdminClient();
 
   const { data: state } = await admin
@@ -31,8 +32,7 @@ export async function POST(request: NextRequest) {
         result: "STAR_SHIELD_BLOCK",
       });
     }
-    const expected = (process.env.X12_EXPECTED_CODE || "HTW-KEEP-1210-2347").trim().toUpperCase();
-    if (code !== expected) return NextResponse.json({ ok: false, result: "INVALID_CODE" });
+    if (submittedCode !== evergreenCode.x12) return NextResponse.json({ ok: false, result: "INVALID_CODE" });
     const { data } = await admin.rpc("evergreen_end_game", { p_winner: "INSIDERS" });
     return NextResponse.json(data?.ok
       ? { ok: true, result: "INSIDERS_WIN", winner: "INSIDERS" }
@@ -40,8 +40,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === "p12") {
-    const expected = (process.env.P12_EXPECTED_CODE || "KEEP-THE-LIGHT-ON").trim().toUpperCase();
-    if (code !== expected) return NextResponse.json({ ok: false, result: "INVALID_CODE" });
+    if (submittedCode !== evergreenCode.p12) return NextResponse.json({ ok: false, result: "INVALID_CODE" });
     const { data } = await admin.rpc("evergreen_end_game", { p_winner: "STAR SQUAD" });
     return NextResponse.json(data?.ok
       ? { ok: true, result: "STAR_SQUAD_WIN", winner: "STAR SQUAD" }
@@ -52,9 +51,8 @@ export async function POST(request: NextRequest) {
     if (current?.star_shield_active) {
       return NextResponse.json({ ok: false, result: "ALREADY_ACTIVE" });
     }
-    const configured = process.env.STAR_SHIELD_ACTIVATION_CODE;
-    if (!configured) return NextResponse.json({ ok: false, result: "SHIELD_CODE_NOT_CONFIGURED" }, { status: 503 });
-    if (code !== configured.trim().toUpperCase()) {
+    if (!evergreenCode.starShield) return NextResponse.json({ ok: false, result: "SHIELD_CODE_NOT_CONFIGURED" }, { status: 503 });
+    if (submittedCode !== evergreenCode.starShield) {
       return NextResponse.json({ ok: false, result: "INVALID_ACTIVATION" });
     }
     const { data } = await admin.rpc("evergreen_activate_shield");
