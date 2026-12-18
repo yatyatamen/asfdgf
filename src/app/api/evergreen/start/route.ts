@@ -9,6 +9,12 @@ export async function POST(request: NextRequest) {
     const admin = createAdminClient();
     const { data, error } = await admin.rpc("evergreen_start_game");
     if (error) {
+      console.error("Evergreen game start RPC failed", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
       if (error.code === "42883" || error.code === "PGRST202") {
         return NextResponse.json({ error: "GAME_START_FUNCTION_MISSING: apply the Evergreen Supabase migration." }, { status: 503 });
       }

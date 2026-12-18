@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 export default function SecurePage() {
   const [authenticated, setAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const [password, setPassword] = useState("");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
@@ -16,6 +17,7 @@ export default function SecurePage() {
       .then((response) => response.json())
       .then((data) => {
         setAuthenticated(Boolean(data.authenticated));
+        setAuthChecked(true);
         if (!data.staffConfigured) {
           setSetupNotice("STAFF_PASSWORD is missing from the server environment. Configure it to enable Guardian login.");
         } else if (data.databaseStatus === "configuration_required") {
@@ -30,6 +32,7 @@ export default function SecurePage() {
       })
       .catch(() => {
         setAuthenticated(false);
+        setAuthChecked(true);
         setSetupNotice("Could not check server configuration.");
       });
   }, []);
@@ -48,6 +51,16 @@ export default function SecurePage() {
     } else {
       const data = await response.json().catch(() => ({}));
       setNotice(data.error || "LOGIN FAILED.");
+    }
+  }
+
+  async function logout() {
+    const response = await fetch("/api/evergreen/auth", { method: "DELETE" });
+    if (response.ok) {
+      setAuthenticated(false);
+      setNotice("");
+    } else {
+      setNotice("LOGOUT FAILED.");
     }
   }
 
@@ -86,7 +99,11 @@ export default function SecurePage() {
         </div>
       </header>
 
-      {!authenticated ? (
+      {!authChecked ? (
+        <section className="staff-login">
+          <p className="secure-notice">CHECKING STAFF SESSION...</p>
+        </section>
+      ) : !authenticated ? (
         <section className="staff-login">
           <span className="modal-code">RESTRICTED SYSTEM</span>
           <h1>HTW STAFF ACCESS</h1>
@@ -102,6 +119,7 @@ export default function SecurePage() {
         </section>
       ) : (
         <div className="secure-controls">
+          <button type="button" className="logout-button" onClick={() => void logout()}>LOG OUT</button>
           <section className="secure-panel">
             <span className="modal-code">GAME CONTROL</span>
             <h2>START PROJECT EVERGREEN</h2>

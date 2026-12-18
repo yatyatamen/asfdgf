@@ -47,9 +47,12 @@ test("staff authentication uses server-only password and secure cookie", async (
   assert.match(centralCode, /STAFF_PASSWORD/);
   assert.match(auth, /httpOnly: true/);
   assert.match(auth, /sameSite: "strict"/);
+  assert.match(auth, /export async function DELETE\(\)/);
+  assert.match(auth, /maxAge: 0/);
   assert.match(auth, /databaseStatus/);
   assert.match(auth, /staffConfigured/);
   assert.doesNotMatch(auth, /p12:|x12:|starShield:/);
+  assert.match(await read("../src/app/secure/page.tsx"), /LOG OUT/);
 });
 
 test("Supabase migration has persistent state, timers, locations, announcements and atomic controls", async () => {

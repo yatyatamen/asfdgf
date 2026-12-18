@@ -18,6 +18,12 @@ export async function POST(request: NextRequest) {
       .select()
       .single();
     if (error) {
+      console.error("Evergreen announcement insert failed", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
       if (error.code === "42P01" || error.code === "PGRST205") {
         return NextResponse.json({ error: "ANNOUNCEMENTS_TABLE_MISSING: apply the Evergreen Supabase migration." }, { status: 503 });
       }
