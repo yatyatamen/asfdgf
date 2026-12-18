@@ -23,19 +23,27 @@ test("Project Evergreen exposes only Overview and Secure pages", async () => {
 });
 
 test("winning and Star Shield server rules are present", async () => {
-  const [submit, centralCode] = await Promise.all([
+  const [submit, centralCode, overview] = await Promise.all([
     read("../src/app/api/evergreen/submit/route.ts"),
     read("../src/utils/evergreen/code.ts"),
+    read("../src/app/page.tsx"),
   ]);
   assert.match(centralCode, /evergreenCode|STAFF_PASSWORD|STAR_SHIELD_ACTIVATION_CODE|P12_EXPECTED_CODE|X12_EXPECTED_CODE/s);
   assert.match(submit, /STAR SQUAD|STAR_SQUAD_WIN/);
   assert.match(submit, /INSIDERS_WIN/);
   assert.match(submit, /STAR_SHIELD_BLOCK/);
+  assert.match(submit, /SHIELD_CODE_VALID/);
+  assert.match(submit, /action === "shield"/);
   assert.match(submit, /SHIELD_ACTIVE/);
   assert.match(submit, /action === "code"/);
   assert.match(centralCode, /KEEP-THE-LIGHT-ON/);
   assert.match(centralCode, /HTW-KEEP-1210-2347/);
   assert.doesNotMatch(submit, /NEXT_PUBLIC/);
+  assert.match(overview, /if \(ended \|\| submitting \|\| !code\) return/);
+  assert.match(overview, /<form onSubmit=\{\(event\) => \{ event\.preventDefault\(\); onSubmit\(\); \}\}>/);
+  assert.match(overview, /submitting \? "SUBMITTING\.\.\." : button/);
+  assert.match(overview, /popup\.action === "activate-shield"/);
+  assert.match(overview, /body: JSON\.stringify\(\{ action: "shield", code \}\)/);
 });
 
 test("staff authentication uses server-only password and secure cookie", async () => {
@@ -90,4 +98,26 @@ test("Supabase API grants allow public reads and restrict announcement inserts t
   assert.match(migration, /grant select on table[\s\S]*to anon, authenticated, service_role/);
   assert.match(migration, /grant insert on table public\.evergreen_announcements to service_role/);
   assert.doesNotMatch(migration, /grant insert .* to anon|grant insert .* to authenticated/i);
+});
+
+test("starting a game uses a filtered delete to clear announcements", async () => {
+  const [baseMigration, fixMigration] = await Promise.all([
+    read("../supabase/migrations/20261218161500_project_evergreen_final.sql"),
+    read("../supabase/migrations/20261218232200_evergreen_start_delete_guard.sql"),
+  ]);
+  assert.match(baseMigration, /delete from public\.evergreen_announcements where id is not null/);
+  assert.match(fixMigration, /delete from public\.evergreen_announcements where id is not null/);
+});
+
+test("ending, expiring, and restarting a game reset the Star Shield", async () => {
+  const [baseMigration, resetMigration, startMigration] = await Promise.all([
+    read("../supabase/migrations/20261218161500_project_evergreen_final.sql"),
+    read("../supabase/migrations/20261218232500_evergreen_shield_reset.sql"),
+    read("../supabase/migrations/20261218232200_evergreen_start_delete_guard.sql"),
+  ]);
+  assert.match(baseMigration, /set status = 'GAME ENDED'[\s\S]*?star_shield_active = false/);
+  assert.match(resetMigration, /set status = 'GAME ENDED'[\s\S]*?star_shield_active = false/);
+  assert.match(baseMigration, /star_shield_active = false/);
+  assert.match(startMigration, /star_shield_active = false/);
+  assert.match(resetMigration, /create or replace function public\.evergreen_expire_game/);
 });

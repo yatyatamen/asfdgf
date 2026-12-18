@@ -62,10 +62,7 @@ export async function POST(request: NextRequest) {
       if (!evergreenCode.starShield) {
         return NextResponse.json({ ok: false, result: "SHIELD_CODE_NOT_CONFIGURED" }, { status: 503 });
       }
-      const { data } = await admin.rpc("evergreen_activate_shield");
-      return NextResponse.json(data?.ok
-        ? { ok: true, result: "SHIELD_ACTIVE" }
-        : { ok: false, result: data?.reason === "ALREADY_ACTIVE" ? "ALREADY_ACTIVE" : "GAME_ENDED" });
+      return NextResponse.json({ ok: true, result: "SHIELD_CODE_VALID" });
     }
 
     return NextResponse.json({ ok: false, result: "INVALID_CODE" });

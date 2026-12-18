@@ -31,8 +31,15 @@ export default function OverviewPage() {
   const [locations, setLocations] = useState<Location[]>([]);
   const [serverOffset, setServerOffset] = useState(0);
   const [now, setNow] = useState(0);
-  const [popup, setPopup] = useState<{ title: string; message: string; kind?: "win" | "warning" } | null>(null);
+  const [popup, setPopup] = useState<{
+    title: string;
+    message: string;
+    kind?: "win" | "warning";
+    action?: "activate-shield";
+  } | null>(null);
   const [submittedCode, setSubmittedCode] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [pendingShieldCode, setPendingShieldCode] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/evergreen/state", { cache: "no-store" });
@@ -89,38 +96,103 @@ export default function OverviewPage() {
   const ended = Boolean(state?.ended_at);
 
   async function submitCode() {
-    if (ended) return;
-    const code = submittedCode;
-    setSubmittedCode("");
-    const response = await fetch("/api/evergreen/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "code", code }),
-    });
-    const data = await response.json();
-    await refresh();
-    if (data.result === "STAR_SQUAD_WIN") {
-      setPopup({ title: "STAR SQUAD WINS!", message: "PROJECT EVERGREEN COMPLETED.", kind: "win" });
-    } else if (data.result === "INSIDERS_WIN") {
-      setPopup({ title: "INSIDERS WIN!", message: "PROJECT EVERGREEN HAS BEEN COMPROMISED.", kind: "win" });
-    } else if (data.result === "STAR_SHIELD_BLOCK") {
-      setPopup({ title: "ACCESS BLOCKED - STAR SHIELD ACTIVE", message: "The insider submission has been blocked by Star Shield.", kind: "warning" });
-    } else if (data.result === "SHIELD_ACTIVE") {
-      setPopup({ title: "STAR SHIELD ACTIVATED", message: "All remaining insider sabotage actions have been disabled.", kind: "win" });
-    } else if (data.result === "ALREADY_ACTIVE") {
-      setPopup({ title: "STAR SHIELD IS ALREADY ACTIVE", message: "", kind: "warning" });
-    } else if (data.result === "INVALID_ACTIVATION") {
-      setPopup({ title: "INVALID ACTIVATION CODE.", message: "", kind: "warning" });
-    } else if (data.result === "INVALID_CODE") {
-      setPopup({ title: "INVALID CODE - TRY AGAIN.", message: "", kind: "warning" });
-    } else if (data.result === "GAME_ENDED") {
-      setPopup({ title: "GAME ENDED", message: "No further code submissions are accepted.", kind: "warning" });
-    } else if (data.result === "SHIELD_CODE_NOT_CONFIGURED") {
-      setPopup({ title: "STAR SHIELD CODE NOT CONFIGURED.", message: "The organizer must configure the activation code.", kind: "warning" });
-    } else if (data.result === "SUPABASE_NOT_CONFIGURED") {
-      setPopup({ title: "SYSTEM CONFIGURATION REQUIRED.", message: "Supabase credentials and the Evergreen migration must be configured.", kind: "warning" });
-    } else if (data.result === "DATABASE_ERROR") {
-      setPopup({ title: "DATABASE ERROR.", message: "The code could not be processed. Check that the latest Evergreen migration has been applied.", kind: "warning" });
+    const code = submittedCode.trim();
+    if (ended || submitting || !code) return;
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/evergreen/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "code", code }),
+      });
+      const data = await response.json();
+      setSubmittedCode("");
+      void refresh().catch((error: unknown) => {
+        console.error("Failed to refresh game state after code submission", error);
+      });
+      if (data.result === "STAR_SQUAD_WIN") {
+        setPopup({ title: "STAR SQUAD WINS!", message: "PROJECT EVERGREEN COMPLETED.", kind: "win" });
+      } else if (data.result === "INSIDERS_WIN") {
+        setPopup({ title: "INSIDERS WIN!", message: "PROJECT EVERGREEN HAS BEEN COMPROMISED.", kind: "win" });
+      } else if (data.result === "STAR_SHIELD_BLOCK") {
+        setPopup({ title: "ACCESS BLOCKED - STAR SHIELD ACTIVE", message: "The insider submission has been blocked by Star Shield.", kind: "warning" });
+      } else if (data.result === "SHIELD_ACTIVE") {
+        setPopup({ title: "STAR SHIELD ACTIVATED", message: "All remaining insider sabotage actions have been disabled.", kind: "win" });
+      } else if (data.result === "SHIELD_CODE_VALID") {
+        setPendingShieldCode(code);
+        setPopup({
+          title: "STAR SHIELD CODE ACCEPTED",
+          message: "Activate the Star Shield now?",
+          kind: "warning",
+          action: "activate-shield",
+        });
+      } else if (data.result === "ALREADY_ACTIVE") {
+        setPopup({ title: "STAR SHIELD IS ALREADY ACTIVE", message: "", kind: "warning" });
+      } else if (data.result === "INVALID_ACTIVATION") {
+        setPopup({ title: "INVALID ACTIVATION CODE.", message: "", kind: "warning" });
+      } else if (data.result === "INVALID_CODE") {
+        setPopup({ title: "INVALID CODE - TRY AGAIN.", message: "", kind: "warning" });
+      } else if (data.result === "GAME_ENDED") {
+        setPopup({ title: "GAME ENDED", message: "No further code submissions are accepted.", kind: "warning" });
+      } else if (data.result === "SHIELD_CODE_NOT_CONFIGURED") {
+        setPopup({ title: "STAR SHIELD CODE NOT CONFIGURED.", message: "The organizer must configure the activation code.", kind: "warning" });
+      } else if (data.result === "SUPABASE_NOT_CONFIGURED") {
+        setPopup({ title: "SYSTEM CONFIGURATION REQUIRED.", message: "Supabase credentials and the Evergreen migration must be configured.", kind: "warning" });
+      } else if (data.result === "DATABASE_ERROR") {
+        setPopup({ title: "DATABASE ERROR.", message: "The code could not be processed. Check that the latest Evergreen migration has been applied.", kind: "warning" });
+      } else {
+        setPopup({ title: "CODE SUBMISSION FAILED.", message: "The server returned an unexpected response. Please try again.", kind: "warning" });
+      }
+    } catch {
+      setPopup({ title: "CODE SUBMISSION FAILED.", message: "Could not reach the server. Please try again.", kind: "warning" });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function dismissPopup() {
+    if (popup?.action === "activate-shield") setPendingShieldCode(null);
+    setPopup(null);
+  }
+
+  async function activateShield() {
+    const code = pendingShieldCode;
+    if (ended || submitting || !code) return;
+    setSubmitting(true);
+    setPopup(null);
+    try {
+      const response = await fetch("/api/evergreen/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "shield", code }),
+      });
+      const data = await response.json();
+      if (data.result === "SHIELD_ACTIVE") {
+        setPendingShieldCode(null);
+        setPopup({ title: "STAR SHIELD ACTIVATED", message: "All remaining insider sabotage actions have been disabled.", kind: "win" });
+        void refresh().catch((error: unknown) => {
+          console.error("Failed to refresh game state after Star Shield activation", error);
+        });
+      } else {
+        setPendingShieldCode(null);
+        const message = data.result === "ALREADY_ACTIVE"
+          ? "The Star Shield is already active."
+          : data.result === "GAME_ENDED"
+            ? "No further code submissions are accepted."
+            : data.result === "SHIELD_CODE_NOT_CONFIGURED"
+              ? "The organizer must configure the activation code."
+              : "The Star Shield could not be activated. Please submit the code again.";
+        setPopup({ title: "STAR SHIELD NOT ACTIVATED.", message, kind: "warning" });
+      }
+    } catch {
+      setPopup({
+        title: "STAR SHIELD ACTIVATION FAILED.",
+        message: "Could not reach the server. You can retry activation.",
+        kind: "warning",
+        action: "activate-shield",
+      });
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -198,6 +270,7 @@ export default function OverviewPage() {
           disabled={ended}
           onChange={setSubmittedCode}
           onSubmit={() => void submitCode()}
+          submitting={submitting}
           button="SUBMIT CODE"
           status={<span className={`shield-status ${state?.star_shield_active ? "active" : ""}`}>STAR SHIELD STATUS: {state?.star_shield_active ? "ACTIVE" : "INACTIVE"}</span>}
         />
@@ -205,14 +278,23 @@ export default function OverviewPage() {
 
       {popup && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setPopup(null);
+          if (event.target === event.currentTarget) dismissPopup();
         }}>
           <section className={`modal ${popup.kind ?? "warning"}`} role="dialog" aria-modal="true" aria-labelledby="popup-title">
             <span className="modal-code">HTW SYSTEM NOTICE</span>
             <h2 id="popup-title">{popup.title}</h2>
             {popup.message && <p>{popup.message}</p>}
             {state?.winner && <strong className="winner-label">WINNING TEAM: {state.winner}</strong>}
-            <button type="button" onClick={() => setPopup(null)}>ACKNOWLEDGE</button>
+            {popup.action === "activate-shield" ? (
+              <div className="modal-actions">
+                <button type="button" disabled={submitting} onClick={dismissPopup}>CANCEL</button>
+                <button type="button" disabled={submitting} onClick={() => void activateShield()}>
+                  {submitting ? "ACTIVATING..." : "ACTIVATE STAR SHIELD"}
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={dismissPopup}>ACKNOWLEDGE</button>
+            )}
           </section>
         </div>
       )}
@@ -220,8 +302,9 @@ export default function OverviewPage() {
   );
 }
 
-function CodePanel({ title, label, value, disabled, onChange, onSubmit, button, status }: {
+function CodePanel({ title, label, value, disabled, submitting, onChange, onSubmit, button, status }: {
   title: string; label: string; value: string; disabled: boolean;
+  submitting: boolean;
   onChange: (value: string) => void; onSubmit: () => void; button: string;
   status?: React.ReactNode;
 }) {
@@ -229,11 +312,13 @@ function CodePanel({ title, label, value, disabled, onChange, onSubmit, button, 
     <article className="code-panel">
       <h3>{title}</h3>
       {status}
-      <label>
-        <span>{label} CODE</span>
-        <input value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} placeholder="ENTER CODE" autoComplete="off" />
-      </label>
-      <button type="button" disabled={disabled} onClick={onSubmit}>{button}</button>
+      <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+        <label>
+          <span>{label} CODE</span>
+          <input value={value} disabled={disabled || submitting} onChange={(event) => onChange(event.target.value)} placeholder="ENTER CODE" autoComplete="off" />
+        </label>
+        <button type="submit" disabled={disabled || submitting}>{submitting ? "SUBMITTING..." : button}</button>
+      </form>
     </article>
   );
 }

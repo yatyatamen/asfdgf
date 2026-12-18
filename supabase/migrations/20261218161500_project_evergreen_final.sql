@@ -57,7 +57,7 @@ declare started_at_value timestamptz;
 begin
   perform 1 from public.evergreen_game_state where id = true for update;
   started_at_value := clock_timestamp();
-  delete from public.evergreen_announcements;
+  delete from public.evergreen_announcements where id is not null;
   update public.evergreen_game_state
   set status = 'IN PROGRESS',
       started_at = started_at_value,
@@ -102,6 +102,7 @@ begin
   end if;
   update public.evergreen_game_state
   set status = 'GAME ENDED', ended_at = clock_timestamp(), winner = p_winner,
+      star_shield_active = false,
       updated_at = clock_timestamp()
   where id = true;
   return jsonb_build_object('ok', true, 'winner', p_winner);
@@ -115,7 +116,8 @@ begin
   select * into s from public.evergreen_game_state where id = true for update;
   if s.started_at is not null and s.ended_at is null and clock_timestamp() >= s.started_at + interval '75 minutes' then
     update public.evergreen_game_state
-    set status = 'GAME ENDED', ended_at = s.started_at + interval '75 minutes', updated_at = clock_timestamp()
+    set status = 'GAME ENDED', ended_at = s.started_at + interval '75 minutes',
+        star_shield_active = false, updated_at = clock_timestamp()
     where id = true;
     return jsonb_build_object('ok', true, 'expired', true);
   end if;
