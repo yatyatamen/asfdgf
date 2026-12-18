@@ -59,6 +59,9 @@ test("Supabase migration has persistent state, timers, locations, announcements 
   assert.match(migration, /evergreen_announcements/);
   assert.match(migration, /75 minutes/);
   assert.match(migration, /evergreen_start_game/);
+  assert.match(migration, /started_at = started_at_value/);
+  assert.match(migration, /star_shield_active = false/);
+  assert.match(migration, /delete from public\.evergreen_announcements/);
   assert.match(migration, /evergreen_activate_shield/);
   assert.match(migration, /evergreen_end_game/);
   assert.match(migration, /p_winner = 'INSIDERS' and s\.star_shield_active/);

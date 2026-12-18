@@ -56,7 +56,7 @@ export default function SecurePage() {
     setNotice("");
     const response = await fetch("/api/evergreen/start", { method: "POST" });
     const data = await response.json();
-    setNotice(response.ok ? "PROJECT EVERGREEN STARTED." : data.error || "UNABLE TO START GAME.");
+    setNotice(response.ok ? "NEW ROUND STARTED. GAME STATE AND ANNOUNCEMENTS RESET." : data.error || "UNABLE TO START GAME.");
   }
 
   async function postAnnouncement(event: React.FormEvent) {

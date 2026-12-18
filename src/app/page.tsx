@@ -68,6 +68,10 @@ export default function OverviewPage() {
     };
   }, [refresh]);
 
+  useEffect(() => {
+    if (state?.started_at) setSubmittedCode("");
+  }, [state?.started_at]);
+
   const serverNow = now + serverOffset;
   let countdown = 75 * 60;
   let elapsed = 0;
@@ -86,10 +90,12 @@ export default function OverviewPage() {
 
   async function submitCode() {
     if (ended) return;
+    const code = submittedCode;
+    setSubmittedCode("");
     const response = await fetch("/api/evergreen/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "code", code: submittedCode }),
+      body: JSON.stringify({ action: "code", code }),
     });
     const data = await response.json();
     await refresh();
