@@ -14,10 +14,10 @@ type Announcement = { id: string; title: string; message: string; posted_at: str
 type Location = { id: string; department_name: string; identification: string; physical_location: string };
 
 const fallbackLocations: Location[] = [
-  { id: "RD", department_name: "R&D BASE", identification: "R&D", physical_location: "LOCATION TO BE CONFIRMED" },
-  { id: "CYBER", department_name: "CYBER BASE", identification: "CYBER", physical_location: "LOCATION TO BE CONFIRMED" },
-  { id: "SECURITY", department_name: "SECURITY BASE", identification: "SECURITY", physical_location: "LOCATION TO BE CONFIRMED" },
-  { id: "INFRASTRUCTURE", department_name: "INFRASTRUCTURE BASE", identification: "INFRASTRUCTURE", physical_location: "LOCATION TO BE CONFIRMED" },
+  { id: "RD", department_name: "R&D BASE", identification: "R&D", physical_location: "B04" },
+  { id: "CYBER", department_name: "CYBER BASE", identification: "CYBER", physical_location: "B07" },
+  { id: "SECURITY", department_name: "SECURITY BASE", identification: "SECURITY", physical_location: "WELCOME CENTRE" },
+  { id: "INFRASTRUCTURE", department_name: "INFRASTRUCTURE BASE", identification: "INFRASTRUCTURE", physical_location: "SECOND FLOOR BRIDGE AREA" },
 ];
 
 function formatClock(seconds: number) {
@@ -32,7 +32,7 @@ export default function OverviewPage() {
   const [serverOffset, setServerOffset] = useState(0);
   const [now, setNow] = useState(0);
   const [popup, setPopup] = useState<{ title: string; message: string; kind?: "win" | "warning" } | null>(null);
-  const [codes, setCodes] = useState({ p12: "", x12: "", shield: "" });
+  const [submittedCode, setSubmittedCode] = useState("");
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/evergreen/state", { cache: "no-store" });
@@ -84,12 +84,12 @@ export default function OverviewPage() {
   const expired = Boolean(state?.started_at && !state.winner && state.ended_at);
   const ended = Boolean(state?.ended_at);
 
-  async function submit(action: "p12" | "x12" | "shield") {
+  async function submitCode() {
     if (ended) return;
     const response = await fetch("/api/evergreen/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, code: codes[action] }),
+      body: JSON.stringify({ action: "code", code: submittedCode }),
     });
     const data = await response.json();
     if (data.result === "STAR_SQUAD_WIN") {
@@ -127,10 +127,13 @@ export default function OverviewPage() {
             <span>GRINCH INTERNAL SYSTEM</span>
           </div>
         </div>
-        <div className={`status-badge status-${status.toLowerCase().replaceAll(" ", "-")}`}>
-          <i />
-          <span>CURRENT STATUS</span>
-          <strong>{status}</strong>
+        <div className="system-header-actions">
+          <div className={`status-badge status-${status.toLowerCase().replaceAll(" ", "-")}`}>
+            <i />
+            <span>CURRENT STATUS</span>
+            <strong>{status}</strong>
+          </div>
+          <a className="secure-access-link" href="/secure">SECURE ACCESS</a>
         </div>
       </header>
 
@@ -179,10 +182,15 @@ export default function OverviewPage() {
       </section>
 
       <section className="submissions" aria-label="Final code submissions">
-        <CodePanel title="STAR SQUAD - FINAL CODE (P12)" label="P12" value={codes.p12} disabled={ended} onChange={(value) => setCodes((old) => ({ ...old, p12: value }))} onSubmit={() => void submit("p12")} button="SUBMIT" />
-        <CodePanel title="INSIDER - FINAL CODE (X12)" label="X12" value={codes.x12} disabled={ended} onChange={(value) => setCodes((old) => ({ ...old, x12: value }))} onSubmit={() => void submit("x12")} button="SUBMIT" />
-        <CodePanel title="STAR SHIELD - ACTIVATION CODE" label="STAR SHIELD" value={codes.shield} disabled={ended || Boolean(state?.star_shield_active)} onChange={(value) => setCodes((old) => ({ ...old, shield: value }))} onSubmit={() => void submit("shield")} button="ACTIVATE"
-          status={<span className={`shield-status ${state?.star_shield_active ? "active" : ""}`}>STATUS: {state?.star_shield_active ? "ACTIVE" : "INACTIVE"}</span>}
+        <CodePanel
+          title="CODE"
+          label="CODE"
+          value={submittedCode}
+          disabled={ended}
+          onChange={setSubmittedCode}
+          onSubmit={() => void submitCode()}
+          button="SUBMIT CODE"
+          status={<span className={`shield-status ${state?.star_shield_active ? "active" : ""}`}>STAR SHIELD STATUS: {state?.star_shield_active ? "ACTIVE" : "INACTIVE"}</span>}
         />
       </section>
 

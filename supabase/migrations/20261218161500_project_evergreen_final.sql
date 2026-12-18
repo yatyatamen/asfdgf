@@ -16,15 +16,18 @@ create table if not exists public.evergreen_locations (
   id text primary key check (id in ('RD', 'CYBER', 'SECURITY', 'INFRASTRUCTURE')),
   department_name text not null,
   identification text not null,
-  physical_location text not null default 'LOCATION TO BE CONFIRMED'
+  physical_location text not null default ''
 );
 
 insert into public.evergreen_locations (id, department_name, identification, physical_location) values
-  ('RD', 'R&D BASE', 'R&D', 'LOCATION TO BE CONFIRMED'),
-  ('CYBER', 'CYBER BASE', 'CYBER', 'LOCATION TO BE CONFIRMED'),
-  ('SECURITY', 'SECURITY BASE', 'SECURITY', 'LOCATION TO BE CONFIRMED'),
-  ('INFRASTRUCTURE', 'INFRASTRUCTURE BASE', 'INFRASTRUCTURE', 'LOCATION TO BE CONFIRMED')
-on conflict (id) do nothing;
+  ('RD', 'R&D BASE', 'R&D', 'B04'),
+  ('CYBER', 'CYBER BASE', 'CYBER', 'B07'),
+  ('SECURITY', 'SECURITY BASE', 'SECURITY', 'WELCOME CENTRE'),
+  ('INFRASTRUCTURE', 'INFRASTRUCTURE BASE', 'INFRASTRUCTURE', 'SECOND FLOOR BRIDGE AREA')
+on conflict (id) do update set
+  department_name = excluded.department_name,
+  identification = excluded.identification,
+  physical_location = excluded.physical_location;
 
 create table if not exists public.evergreen_announcements (
   id uuid primary key default gen_random_uuid(),
@@ -36,6 +39,10 @@ create table if not exists public.evergreen_announcements (
 alter table public.evergreen_game_state enable row level security;
 alter table public.evergreen_locations enable row level security;
 alter table public.evergreen_announcements enable row level security;
+
+drop policy if exists "evergreen_state_public_read" on public.evergreen_game_state;
+drop policy if exists "evergreen_locations_public_read" on public.evergreen_locations;
+drop policy if exists "evergreen_announcements_public_read" on public.evergreen_announcements;
 
 create policy "evergreen_state_public_read"
   on public.evergreen_game_state for select using (true);
@@ -113,3 +120,8 @@ revoke all on function public.evergreen_start_game() from public, anon, authenti
 revoke all on function public.evergreen_activate_shield() from public, anon, authenticated;
 revoke all on function public.evergreen_end_game(text) from public, anon, authenticated;
 revoke all on function public.evergreen_expire_game() from public, anon, authenticated;
+
+grant execute on function public.evergreen_start_game() to service_role;
+grant execute on function public.evergreen_activate_shield() to service_role;
+grant execute on function public.evergreen_end_game(text) to service_role;
+grant execute on function public.evergreen_expire_game() to service_role;

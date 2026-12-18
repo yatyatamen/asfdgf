@@ -30,12 +30,44 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, result: "GAME_ENDED" });
   }
 
+  if (action === "code") {
+    if (submittedCode === evergreenCode.p12) {
+      const { data } = await admin.rpc("evergreen_end_game", { p_winner: "STAR SQUAD" });
+      return NextResponse.json(data?.ok
+        ? { ok: true, result: "STAR_SQUAD_WIN", winner: "STAR SQUAD" }
+        : { ok: false, result: "GAME_ENDED" });
+    }
+
+    if (current?.star_shield_active && submittedCode === evergreenCode.x12) {
+      return NextResponse.json({ ok: false, result: "STAR_SHIELD_BLOCK" });
+    }
+
+    if (submittedCode === evergreenCode.x12) {
+      const { data } = await admin.rpc("evergreen_end_game", { p_winner: "INSIDERS" });
+      return NextResponse.json(data?.ok
+        ? { ok: true, result: "INSIDERS_WIN", winner: "INSIDERS" }
+        : { ok: false, result: data?.reason === "GAME_ENDED" ? "GAME_ENDED" : "X12_BLOCKED" });
+    }
+
+    if (submittedCode === evergreenCode.starShield) {
+      if (current?.star_shield_active) {
+        return NextResponse.json({ ok: false, result: "ALREADY_ACTIVE" });
+      }
+      if (!evergreenCode.starShield) {
+        return NextResponse.json({ ok: false, result: "SHIELD_CODE_NOT_CONFIGURED" }, { status: 503 });
+      }
+      const { data } = await admin.rpc("evergreen_activate_shield");
+      return NextResponse.json(data?.ok
+        ? { ok: true, result: "SHIELD_ACTIVE" }
+        : { ok: false, result: data?.reason === "ALREADY_ACTIVE" ? "ALREADY_ACTIVE" : "GAME_ENDED" });
+    }
+
+    return NextResponse.json({ ok: false, result: "INVALID_CODE" });
+  }
+
   if (action === "x12") {
     if (current?.star_shield_active) {
-      return NextResponse.json({
-        ok: false,
-        result: "STAR_SHIELD_BLOCK",
-      });
+      return NextResponse.json({ ok: false, result: "STAR_SHIELD_BLOCK" });
     }
     if (submittedCode !== evergreenCode.x12) return NextResponse.json({ ok: false, result: "INVALID_CODE" });
     const { data } = await admin.rpc("evergreen_end_game", { p_winner: "INSIDERS" });

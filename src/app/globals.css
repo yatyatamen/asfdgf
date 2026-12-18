@@ -28,6 +28,9 @@ button:disabled, input:disabled { cursor: not-allowed; opacity: .48; }
 
 .overview, .secure-page { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 28px 0 50px; }
 .system-header, .secure-header { display: flex; align-items: center; justify-content: space-between; min-height: 88px; border-bottom: 1px solid var(--border); }
+.system-header-actions { display: flex; align-items: center; gap: 8px; }
+.secure-access-link { display: grid; min-height: 52px; place-items: center; padding: 0 12px; border: 1px solid #4b5d52; background: rgba(49,91,73,.12); color: #b8d5c4; font-family: var(--font-geist-mono), monospace; font-size: 9px; letter-spacing: .12em; text-decoration: none; }
+.secure-access-link:hover { border-color: var(--green); background: rgba(49,91,73,.24); }
 .brand-block { display: flex; align-items: center; gap: 14px; }
 .brand-mark { display: grid; width: 58px; height: 58px; place-items: center; border: 1px solid #668b78; background: rgba(49,91,73,.18); font-family: var(--font-geist-mono), monospace; font-size: 16px; font-weight: 800; letter-spacing: .08em; }
 .brand-block p { margin: 0 0 5px; font-family: var(--font-geist-mono), monospace; font-size: 20px; font-weight: 800; letter-spacing: .08em; }
@@ -69,7 +72,7 @@ button:disabled, input:disabled { cursor: not-allowed; opacity: .48; }
 .announcement p { margin: 0; color: #ccd3d7; line-height: 1.55; white-space: pre-wrap; }
 .announcement time { color: var(--muted); font-family: var(--font-geist-mono), monospace; font-size: 9px; white-space: nowrap; }
 
-.submissions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 30px; }
+.submissions { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 30px; }
 .code-panel { min-height: 210px; display: flex; flex-direction: column; padding: 16px; border: 1px solid var(--border); background: var(--panel); }
 .code-panel h3 { min-height: 36px; margin: 0 0 10px; font-family: var(--font-geist-mono), monospace; font-size: 12px; }
 .code-panel label { display: grid; gap: 7px; margin-top: auto; }
@@ -119,7 +122,9 @@ textarea { min-height: 110px; resize: vertical; padding: 12px; }
 }
 @media (max-width: 520px) {
   .system-header { align-items: flex-start; gap: 12px; flex-direction: column; padding-bottom: 14px; }
+  .system-header-actions { width: 100%; align-items: stretch; }
   .status-badge { width: 100%; }
+  .secure-access-link { min-width: 112px; }
   .location-grid { grid-template-columns: 1fr; }
   .timer-grid { grid-template-columns: 1fr; }
   .timer-card { min-height: 112px; }

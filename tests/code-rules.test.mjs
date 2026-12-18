@@ -32,6 +32,7 @@ test("winning and Star Shield server rules are present", async () => {
   assert.match(submit, /INSIDERS_WIN/);
   assert.match(submit, /STAR_SHIELD_BLOCK/);
   assert.match(submit, /SHIELD_ACTIVE/);
+  assert.match(submit, /action === "code"/);
   assert.match(centralCode, /KEEP-THE-LIGHT-ON/);
   assert.match(centralCode, /HTW-KEEP-1210-2347/);
   assert.doesNotMatch(submit, /NEXT_PUBLIC/);
@@ -58,5 +59,10 @@ test("Supabase migration has persistent state, timers, locations, announcements 
   assert.match(migration, /evergreen_start_game/);
   assert.match(migration, /evergreen_activate_shield/);
   assert.match(migration, /evergreen_end_game/);
-  assert.match(migration, /LOCATION TO BE CONFIRMED/g);
+  assert.match(migration, /drop policy if exists "evergreen_state_public_read"/);
+  assert.match(migration, /grant execute on function public\.evergreen_start_game\(\) to service_role/);
+  assert.match(migration, /B04/);
+  assert.match(migration, /B07/);
+  assert.match(migration, /WELCOME CENTRE/);
+  assert.match(migration, /SECOND FLOOR BRIDGE AREA/);
 });
