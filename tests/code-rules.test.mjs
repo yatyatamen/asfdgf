@@ -4,53 +4,51 @@ import test from "node:test";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("V7 routes and department IDs are present", async () => {
-  const constants = await read("../src/utils/v7/constants.ts");
-  assert.match(constants, /RD-01[\s\S]*RD-04/);
-  assert.match(constants, /CY-01[\s\S]*CY-04/);
-  assert.match(constants, /SE-01[\s\S]*SE-04/);
-  assert.match(constants, /IN-01[\s\S]*IN-04/);
-  assert.match(constants, /\["RD", "CY", "SEC", "INF"\]|RD[\s\S]*CY[\s\S]*SEC[\s\S]*INF/);
-});
-
-test("V7 password uses server-only normalization and a hashed server value", async () => {
-  const [password, recovery, env] = await Promise.all([
-    read("../src/utils/v7/password.ts"),
-    read("../src/app/api/v7/recovery/route.ts"),
-    read("../.env.example"),
+test("Project Evergreen exposes only Overview and Secure pages", async () => {
+  const [overview, secure, migration] = await Promise.all([
+    read("../src/app/page.tsx"),
+    read("../src/app/secure/page.tsx"),
+    read("../supabase/migrations/20261218161500_project_evergreen_final.sql"),
   ]);
-  assert.match(password, /V7_FINAL_PASSWORD_HASH/);
-  assert.match(password, /normalizeV7Password/);
-  assert.doesNotMatch(password, /NEXT_PUBLIC/);
-  assert.doesNotMatch(recovery, /NEXT_PUBLIC|KEEP-THE-LIGHT-ON/);
-  assert.match(recovery, /Reference not accepted\. Re-check the four source records\./);
-  assert.match(env, /V7_FINAL_PASSWORD_HASH=/);
+  assert.match(migration, /R&D BASE/);
+  assert.match(migration, /CYBER BASE/);
+  assert.match(migration, /SECURITY BASE/);
+  assert.match(migration, /INFRASTRUCTURE BASE/);
+  assert.match(overview, /COUNTDOWN TIMER/);
+  assert.match(overview, /ELAPSED TIME/);
+  assert.match(overview, /HTW SYSTEM ANNOUNCEMENTS/);
+  assert.match(secure, /HTW STAFF ACCESS/);
+  assert.match(secure, /START PROJECT EVERGREEN/);
+  assert.match(secure, /POST ANNOUNCEMENT/);
 });
 
-test("department payload is scoped and team notes are capped", async () => {
-  const department = await read("../src/app/api/v7/department/[departmentId]/route.ts");
-  assert.match(department, /player\.profile\.department !== departmentId/);
-  assert.match(department, /body\.note\.length > 500/);
+test("winning and Star Shield server rules are present", async () => {
+  const submit = await read("../src/app/api/evergreen/submit/route.ts");
+  assert.match(submit, /STAR SQUAD|STAR_SQUAD_WIN/);
+  assert.match(submit, /INSIDERS_WIN/);
+  assert.match(submit, /STAR_SHIELD_BLOCK/);
+  assert.match(submit, /SHIELD_ACTIVE/);
+  assert.match(submit, /KEEP-THE-LIGHT-ON/);
+  assert.match(submit, /HTW-KEEP-1210-2347/);
+  assert.doesNotMatch(submit, /NEXT_PUBLIC/);
 });
 
-test("retired V6 routes and public APIs return 410", async () => {
-  const [finalCode, mirror, events, admin] = await Promise.all([
-    read("../src/app/api/final-code/route.ts"),
-    read("../src/app/api/mirror-restore/route.ts"),
-    read("../src/app/api/events/route.ts"),
-    read("../src/app/api/admin/route.ts"),
-  ]);
-  assert.match(finalCode, /410/);
-  assert.match(mirror, /410/);
-  assert.match(events, /410/);
-  assert.match(admin, /410/);
+test("staff authentication uses server-only password and secure cookie", async () => {
+  const auth = await read("../src/app/api/evergreen/auth/route.ts");
+  assert.match(auth, /STAFF_PASSWORD/);
+  assert.match(auth, /httpOnly: true/);
+  assert.match(auth, /sameSite: "strict"/);
+  assert.doesNotMatch(auth, /NEXT_PUBLIC/);
 });
 
-test("V7 migration preserves audit and final success state", async () => {
-  const migration = await read("../supabase/migrations/20261218040000_project_evergreen_v7.sql");
-  assert.match(migration, /v7_password_attempts/);
-  assert.match(migration, /v7_audit_log/);
-  assert.match(migration, /password_accepted_at/);
-  assert.match(migration, /star_shield_complete/);
-  assert.match(migration, /x2_choice.*PROTECT.*DISCLOSE/);
+test("Supabase migration has persistent state, timers, locations, announcements and atomic controls", async () => {
+  const migration = await read("../supabase/migrations/20261218161500_project_evergreen_final.sql");
+  assert.match(migration, /evergreen_game_state/);
+  assert.match(migration, /evergreen_locations/);
+  assert.match(migration, /evergreen_announcements/);
+  assert.match(migration, /75 minutes/);
+  assert.match(migration, /evergreen_start_game/);
+  assert.match(migration, /evergreen_activate_shield/);
+  assert.match(migration, /evergreen_end_game/);
+  assert.match(migration, /LOCATION TO BE CONFIRMED/g);
 });

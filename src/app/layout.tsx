@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
-import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "HTW | Project Evergreen",
-  description: "HTW internal investigation and emergency operations system",
+  description: "HTW internal corporate security system",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -26,11 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full">
-        <Suspense fallback={<div className="min-h-screen">{children}</div>}>
-          <AppShell>{children}</AppShell>
-        </Suspense>
-      </body>
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }
